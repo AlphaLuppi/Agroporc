@@ -14,8 +14,6 @@ import type { Stage } from "./stages";
 export const REBORD = {
   /** invincibilité à la première prise (frames) */
   invincibilite: 30,
-  /** frames de la prise (CliffCatch) avant de pouvoir choisir une option (estimé) */
-  prise: 7,
   /** frames pendant lesquelles on ne peut pas reprendre un rebord après l'avoir lâché ou quitté par un saut (estimé) */
   delaiReprise: 30,
   /** portée de la saisie au-delà de la demi-largeur de l'ECB (u, estimé) */
@@ -30,16 +28,19 @@ export const REBORD = {
 
 /**
  * Frames du tableur P+ 3.2 (« Ledge Options ») absentes des attributs : attaque (première frame vulnérable), saut (frame de départ =
- * fin d'intangibilité) sous 100 %, et toutes les options à partir de 100 %.
+ * fin d'intangibilité) sous 100 %, et toutes les options à partir de 100 %. Prise (CliffCatch) : nombre de frames de l'animation sur rukaidata.
  */
-const TABLE: Readonly<Record<BasePerso, { attaqueV: number; saut: number; lent: { releveV: number; releveTotal: number; rouladeV: number; rouladeTotal: number; attaqueV: number; saut: number } }>> = {
-  "Falco": { attaqueV: 22, saut: 15, lent: { releveV: 56, releveTotal: 60, rouladeV: 63, rouladeTotal: 80, attaqueV: 54, saut: 20 } },
-  "Link": { attaqueV: 26, saut: 15, lent: { releveV: 56, releveTotal: 60, rouladeV: 64, rouladeTotal: 80, attaqueV: 48, saut: 22 } },
-  "Ganondorf": { attaqueV: 21, saut: 12, lent: { releveV: 50, releveTotal: 59, rouladeV: 61, rouladeTotal: 79, attaqueV: 34, saut: 19 } },
-  "Peach": { attaqueV: 7, saut: 11, lent: { releveV: 56, releveTotal: 60, rouladeV: 58, rouladeTotal: 80, attaqueV: 41, saut: 21 } },
-  "Marth": { attaqueV: 21, saut: 12, lent: { releveV: 56, releveTotal: 59, rouladeV: 55, rouladeTotal: 79, attaqueV: 35, saut: 22 } },
-  "Captain Falcon": { attaqueV: 21, saut: 13, lent: { releveV: 50, releveTotal: 59, rouladeV: 55, rouladeTotal: 79, attaqueV: 34, saut: 22 } },
+const TABLE: Readonly<Record<BasePerso, { prise: number; attaqueV: number; saut: number; lent: { releveV: number; releveTotal: number; rouladeV: number; rouladeTotal: number; attaqueV: number; saut: number } }>> = {
+  "Falco": { prise: 21, attaqueV: 22, saut: 15, lent: { releveV: 56, releveTotal: 60, rouladeV: 63, rouladeTotal: 80, attaqueV: 54, saut: 20 } },
+  "Link": { prise: 7, attaqueV: 26, saut: 15, lent: { releveV: 56, releveTotal: 60, rouladeV: 64, rouladeTotal: 80, attaqueV: 48, saut: 22 } },
+  "Ganondorf": { prise: 21, attaqueV: 21, saut: 12, lent: { releveV: 50, releveTotal: 59, rouladeV: 61, rouladeTotal: 79, attaqueV: 34, saut: 19 } },
+  "Peach": { prise: 21, attaqueV: 7, saut: 11, lent: { releveV: 56, releveTotal: 60, rouladeV: 58, rouladeTotal: 80, attaqueV: 41, saut: 21 } },
+  "Marth": { prise: 21, attaqueV: 21, saut: 12, lent: { releveV: 56, releveTotal: 59, rouladeV: 55, rouladeTotal: 79, attaqueV: 35, saut: 22 } },
+  "Captain Falcon": { prise: 21, attaqueV: 21, saut: 13, lent: { releveV: 50, releveTotal: 59, rouladeV: 55, rouladeTotal: 79, attaqueV: 34, saut: 22 } },
 };
+
+/** Frames de la prise du rebord (CliffCatch, rukaidata P+) avant de pouvoir choisir une option. */
+export const priseRebord = (p: Perso): number => TABLE[p.base].prise;
 
 export interface OptionsRebord {
   releveV: number; releveTotal: number; rouladeV: number; rouladeTotal: number; attaqueV: number; saut: number;
@@ -142,7 +143,7 @@ export function pasRebord(e: EtatPerso, l: Lecture, stage: Stage, ev: EvenementP
 
   if (e.action === "rebord") {
     suspendre(e, stage, i);
-    if (e.fa < REBORD.prise) { e.fa++; return false; }
+    if (e.fa < priseRebord(p)) { e.fa++; return false; }
     const versScene = l.sx * rb.cote < 0;
     const versDehors = l.sx * rb.cote > 0;
     if (l.saut) {

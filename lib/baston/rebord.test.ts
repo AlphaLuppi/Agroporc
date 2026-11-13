@@ -5,7 +5,7 @@ import { PERSOS } from "./persos";
 import { changerAction, creerEtatPerso, type EtatPerso } from "./perso";
 import { pasCombat, type ReglesCombat } from "./combat";
 import { estIntangible } from "./attaques";
-import { REBORD, optionsRebord } from "./rebord";
+import { REBORD, optionsRebord, priseRebord } from "./rebord";
 import type { IdPerso } from "./persos/types";
 
 const E = (p: Partial<EntreeFrame> = {}): EntreeFrame => ({ ...entreeNulle(), ...p });
@@ -41,7 +41,7 @@ function enChute(id: IdPerso, port: number, x: number, y: number, vy = -1): Etat
 function suspendu(id: IdPerso = "tigre"): { banc: Banc; e: EtatPerso } {
   const e = enChute(id, 0, 83, -4);
   const banc = new Banc([e]);
-  banc.jusqua(() => e.action === "rebord" && e.fa >= REBORD.prise, () => [E()]);
+  banc.jusqua(() => e.action === "rebord" && e.fa >= priseRebord(PERSOS[id]), () => [E()]);
   expect(e.action).toBe("rebord");
   return { banc, e };
 }
