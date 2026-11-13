@@ -19,6 +19,7 @@ import { AU_SOL_ACTIONNABLE, changerAction, persoDe, type EtatPerso } from "./pe
 import { ACTIONS_DEFENSE, bulleShield, deciderDefense, enShield, pasDefense, regenererShield, toucherShield } from "./defense";
 import { appliquerPrises, collecterPrises, deciderPrise, pasTenu, resoudrePrises, signalerPrise } from "./prises";
 import { ACTIONS_TECH, deciderCouche, jabReset, majTampon, pasTech } from "./tech";
+import { ACTIONS_REBORD, pasRebord, saisirRebords } from "./rebord";
 import type { Hurtbox } from "./persos/types";
 import type { Stage } from "./stages";
 
@@ -178,6 +179,7 @@ export function resoudreCoups(persos: readonly EtatPerso[], regles: ReglesCombat
     vic.coup = "";
     vic.fastFall = false;
     vic.shieldStun = 0;
+    vic.prisesRebord = 0;
     const seRetient = crouch && !estTumble(kbMax);
     if (jabReset(vic, estTumble(kbMax))) { vic.angleAttente = 0; }
     else {
@@ -243,6 +245,7 @@ export function pasCombat(
     const l = lire(e, entrees[i], precs[i]);
     pasPersoSansCombat(e, l, stage, evp);
   });
+  saisirRebords(persos, stage, evp);
   const prises = collecterPrises(persos, regles);
   const evc = resoudreCoups(persos, regles);
   const touches = new Set<number>();
@@ -263,7 +266,9 @@ export function pasPersoSansCombat(e: EtatPerso, l: Lecture, stage: Stage, evp: 
   if (e.hitlag > 0) { pasHitlag(e, l); return; }
   if (e.intangible > 0 && !ACTIONS_DEFENSE.has(e.action) && !ACTIONS_TECH.has(e.action)) e.intangible--;
   if (e.invincible > 0) e.invincible--;
+  if (e.rebordDelai > 0) e.rebordDelai--;
   majTampon(e, l);
+  if (ACTIONS_REBORD.has(e.action)) { if (pasRebord(e, l, stage, evp)) finirCoup(e); return; }
   regenererShield(e);
   if (e.action === "tenu") { pasTenu(e, l, evp); e.fa++; return; }
   if (e.action === "hitstun" || e.action === "tumble") {

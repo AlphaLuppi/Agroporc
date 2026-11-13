@@ -47,7 +47,7 @@ export interface Lecture {
 
 export type TypeEvenementPerso =
   | "saut" | "doubleSaut" | "atterrissage" | "wavedash" | "airdodge" | "quitteSol" | "fastFall" | "traverser" | "dash" | "demiTour"
-  | "pummel" | "lancer" | "liberation" | "tech" | "missedTech";
+  | "pummel" | "lancer" | "liberation" | "tech" | "missedTech" | "rebord" | "lacheRebord";
 export interface EvenementPerso { t: TypeEvenementPerso; port: number }
 
 /** actions qui s'arrêtent au bord de la plateforme (on vacille au lieu de tomber) */
@@ -209,6 +209,8 @@ export function atterrir(e: EtatPerso, solIndex: number, ev: EvenementPerso[], s
   const a = e.action;
   e.auSol = true; e.sol = solIndex; e.vy = 0; e.kby = 0; e.fastFall = false;
   e.sautsAir = A.sautsAir; e.speciauxAir = 0; e.prisesRebord = 0; e.traverser = 0;
+  // l'invincibilité du rebord ne survit pas à l'atterrissage (ledge dash sans intangibilité résiduelle, plan tâche 7)
+  e.intangible = 0;
   if (a === "tumble") {
     atterrirEnTumble(e, sx);
     ev.push({ t: e.action === "couche" ? "missedTech" : "tech", port: e.port });
@@ -293,7 +295,8 @@ export function integrer(e: EtatPerso, l: Lecture, stage: Stage, ev: EvenementPe
     const ici = solSous({ x: e.x, y: e.y }, stage, false);
     if (!ici) {
       e.auSol = false; e.sol = -1;
-      if (e.action !== "coup" && e.action !== "hitstun" && e.action !== "tumble" && e.action !== "rebond") changerAction(e, "chute");
+      // edge cancel : un atterrissage (landing lag) ou un coup au sol qui glisse hors du bord passe en chute, landing lag annulé
+      if (e.action !== "hitstun" && e.action !== "tumble" && e.action !== "rebond") { changerAction(e, "chute"); e.coup = ""; e.lag = 0; }
       ev.push({ t: "quitteSol", port: e.port });
     } else e.sol = stage.sols.indexOf(ici);
   } else {

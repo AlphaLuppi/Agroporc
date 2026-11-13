@@ -22,6 +22,7 @@ Aucun chiffre ne vient de la mémoire seule : les estimés ci-dessous sont des v
 - **Positions des hitboxes** : placées à la main (spec § 4.1), décalage le long du membre lu dans les scripts de rukaidata, bornées à 1,5 H au-dessus du pied et 1,8 H devant.
 - **Roulade** (intangible 4 à 19, 32 frames) : valeur commune, non vérifiée par perso.
 - **Invincibilité au rebord** : pas d'invincibilité à une reprise sans avoir touché le sol ni été touché (règle de P+ à confirmer, tâche 7).
+- **Rebord** (`lib/baston/rebord.ts`, `REBORD`) : invincibilité 30 frames à la première prise ; prise (CliffCatch) de 7 frames avant les options ; délai de 30 frames avant de reprendre un rebord lâché ; portée de saisie (demi-largeur + 6 u) ; position suspendue ; distances du relevé (4 u) et de la roulade (32 u) ; trajectoires des options (interpolées, sans animation de la base). Frames des options lues dans le tableur P+ 3.2 (« Ledge Options ») ; à partir de 100 % l'attaque du rebord garde les hitboxes de la version rapide. L'invincibilité du rebord s'arrête à l'atterrissage (ledge dash sans intangibilité résiduelle, choix du plan).
 
 ## Par perso
 

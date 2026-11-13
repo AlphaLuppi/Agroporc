@@ -82,6 +82,8 @@ export interface EtatPerso {
   // rebord : index du rebord tenu (−1), prises depuis le dernier sol, invincibilité déjà donnée
   rebord: number;
   prisesRebord: number;
+  /** frames avant de pouvoir reprendre un rebord (après un lâcher ou un saut du rebord) */
+  rebordDelai: number;
   // objets : id de l'objet tenu (−1)
   objet: number;
   // dernier agresseur (KO crédité) et frame du dernier coup reçu
@@ -105,7 +107,7 @@ export function creerEtatPerso(p: Perso, port: number, pos: Vec2, dir: 1 | -1, e
     hitlag: 0, gele: false, hitstun: 0, kbAttente: 0, angleAttente: 0, intangible: 0, invincible: 0, stale: "",
     shield: 60, shieldDebut: 0, shieldStun: 0,
     tient: -1, tenuPar: -1, mash: 0, techTampon: 0, techVerrou: 0,
-    rebord: -1, prisesRebord: 0, objet: -1, dernierAgresseur: -1,
+    rebord: -1, prisesRebord: 0, rebordDelai: 0, objet: -1, dernierAgresseur: -1,
     sp1: 0, sp2: 0, speciauxAir: 0,
   };
 }
