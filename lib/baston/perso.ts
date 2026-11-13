@@ -12,7 +12,7 @@ export type Action =
   | "attente" | "marche" | "dash" | "course" | "demiTour" | "freinage" | "pivot"
   | "accroupi" | "jumpSquat" | "saut" | "chute" | "chuteSpeciale" | "atterrissage" | "atterrissageSpecial"
   | "airdodge" | "wavedash" | "traverser"
-  | "coup"
+  | "coup" | "rebond"
   | "shield" | "shieldStun" | "shieldCasse" | "etourdi" | "roulade" | "esquive"
   | "prise" | "tenu" | "lancer" | "lance" | "lache"
   | "hitstun" | "tumble" | "couche" | "tech" | "techRoulade" | "techMur" | "techPlafond" | "releve" | "releveRoulade" | "releveAttaque"

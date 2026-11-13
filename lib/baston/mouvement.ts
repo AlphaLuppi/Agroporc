@@ -12,6 +12,7 @@ import { resoudreEcb, solSous } from "./collision";
 import { DECROISSANCE_KB } from "./formules";
 import type { Stage } from "./stages";
 import { AU_SOL_ACTIONNABLE, EN_AIR_ACTIONNABLE, changerAction, ecbDe, persoDe, type EtatPerso } from "./perso";
+import { lagAtterrissageCoup } from "./attaques";
 
 /** Seuils et réglages du mouvement (valeurs de Melee reprises par P+ ; `estimé` = non publié, cf. MANQUES.md). */
 export const MOUV = {
@@ -209,7 +210,13 @@ export function atterrir(e: EtatPerso, solIndex: number, ev: EvenementPerso[]): 
     ev.push({ t: "wavedash", port: e.port });
     return;
   }
-  if (a === "chuteSpeciale") {
+  if (a === "coup") {
+    // L-cancel automatique : landing lag L-cancelé de P+, sans aucun bouton
+    const lag = lagAtterrissageCoup(e) ?? A.landingLagVide;
+    e.coup = "";
+    changerAction(e, "atterrissage");
+    e.lag = lag;
+  } else if (a === "chuteSpeciale") {
     const lag = e.lag > 0 ? e.lag : MOUV.atterrissageSpecial;
     changerAction(e, "atterrissageSpecial");
     e.lag = lag; e.vx = 0;
@@ -236,6 +243,7 @@ export function integrer(e: EtatPerso, l: Lecture, stage: Stage, ev: EvenementPe
     if (e.sp1 === 1 || l.shieldNumerique || l.shield) { e.sp1 = 0; demarrerAirdodge(e, l, ev); }
   }
 
+  if (e.auSol && e.kby > 0) { e.auSol = false; e.sol = -1; }
   if (e.auSol) {
     switch (e.action) {
       case "marche": {
@@ -270,7 +278,7 @@ export function integrer(e: EtatPerso, l: Lecture, stage: Stage, ev: EvenementPe
     const ici = solSous({ x: e.x, y: e.y }, stage, false);
     if (!ici) {
       e.auSol = false; e.sol = -1;
-      if (e.action !== "coup") changerAction(e, "chute");
+      if (e.action !== "coup" && e.action !== "hitstun" && e.action !== "tumble") changerAction(e, "chute");
       ev.push({ t: "quitteSol", port: e.port });
     } else e.sol = stage.sols.indexOf(ici);
   } else {
