@@ -27,6 +27,7 @@ import { PERSOS } from "./persos";
 import { STAGES } from "./stages";
 import type { IdPerso } from "./persos/types";
 import { manetteDepuisGamepad, manetteStandard } from "../rocket/manette";
+import { captureEnCours } from "../rocket/capture";
 
 export const PAS_S = 1 / 60;
 export const PAS_MAX_PAR_IMAGE = 4;
@@ -66,6 +67,8 @@ export interface JeuBastonHandle {
   monde(): MondeBaston;
   pause(on: boolean): void;
   hitboxes(on: boolean): void;
+  /** réglages modifiés en jeu (touches) */
+  regler(r: ReglagesBaston): void;
   redimensionner(w: number, h: number): void;
   detruire(): void;
 }
@@ -94,7 +97,7 @@ function matiere(perso: IdPerso | undefined, effet: string, coup: string): Matie
 }
 
 export function creerJeuBaston(canvas: HTMLCanvasElement, opts: OptionsJeuBaston): JeuBastonHandle {
-  const reglages = opts.reglages ?? reglagesParDefaut();
+  let reglages = opts.reglages ?? reglagesParDefaut();
   const reduit = opts.reduit ?? (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
   const portLocal = opts.portLocal ?? opts.config.joueurs[0]?.port ?? 0;
   const m = creerMonde(opts.config, opts.graine);
@@ -159,7 +162,8 @@ export function creerJeuBaston(canvas: HTMLCanvasElement, opts: OptionsJeuBaston
 
   const pas = () => {
     const man = lireManette();
-    const locale = entreeDepuisSources({ touches }, man, reglages.liaisons);
+    // pendant la capture d'une touche (éditeur des liaisons), le jeu est sourd
+    const locale = captureEnCours() ? entreeNulle() : entreeDepuisSources({ touches }, man, reglages.liaisons);
     // pause : Échap ou Start (front)
     if (appuye(locale, entreePrec, BOUTON.START)) { entreePrec = locale; definirPause(!enPause); return; }
     entreePrec = locale;
@@ -260,6 +264,7 @@ export function creerJeuBaston(canvas: HTMLCanvasElement, opts: OptionsJeuBaston
     monde: () => m,
     pause: definirPause,
     hitboxes(on) { hitboxes = on; },
+    regler(r) { reglages = r; },
     redimensionner(nw, nh) { w = nw; h = nh; rendu.redimensionner(nw, nh); },
     detruire() {
       vivant = false;

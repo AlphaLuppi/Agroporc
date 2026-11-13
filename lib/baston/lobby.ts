@@ -5,6 +5,7 @@
 import { ID_STAGES, type IdStage } from "./stages";
 import { ID_PERSOS, type IdPerso } from "./persos/types";
 import type { StockageMinimal } from "./reglages";
+import type { ConfigMatch } from "./config";
 
 export const CLE_CONFIG = "pdj-baston-config";
 export const PSEUDO_MAX = 16;
@@ -17,10 +18,12 @@ export interface ConfigLobby {
   tirAllie: boolean;
   perso: IdPerso;
   pseudo: string;
+  /** adversaires d'entraînement (persos immobiles, 1 à 5) */
+  adversaires: IdPerso[];
 }
 
 export const configLobbyParDefaut = (): ConfigLobby => ({
-  stage: "hasard", stocks: 4, dureeMin: 8, equipes: false, tirAllie: true, perso: "tigre", pseudo: "",
+  stage: "hasard", stocks: 4, dureeMin: 8, equipes: false, tirAllie: true, perso: "tigre", pseudo: "", adversaires: ["macron"],
 });
 
 const borne = (v: unknown, a: number, b: number, d: number): number =>
@@ -43,6 +46,9 @@ export function normaliserConfigLobby(brut: unknown): ConfigLobby {
     tirAllie: s.tirAllie !== false,
     perso: (ID_PERSOS as readonly string[]).includes(s.perso as string) ? (s.perso as IdPerso) : d.perso,
     pseudo: nettoyerPseudo(s.pseudo),
+    adversaires: Array.isArray(s.adversaires) && s.adversaires.length > 0
+      ? s.adversaires.filter((p): p is IdPerso => (ID_PERSOS as readonly string[]).includes(p as string)).slice(0, 5)
+      : d.adversaires,
   };
 }
 
@@ -57,4 +63,18 @@ export function lireConfigLobby(s: StockageMinimal | null): ConfigLobby {
 
 export function ecrireConfigLobby(c: Readonly<ConfigLobby>, s: StockageMinimal | null): void {
   try { s?.setItem(CLE_CONFIG, JSON.stringify(c)); } catch { /* stockage indisponible */ }
+}
+
+/**
+ * Config du match d'entraînement : le joueur au port 0, ses adversaires ensuite ; stage tiré au hasard si demandé ; en équipes, le joueur
+ * seul contre les autres. `alea` ∈ [0, 1[ vient de l'appelant (aucun hasard ici).
+ */
+export function configPourLancer(c: Readonly<ConfigLobby>, alea: number): { config: ConfigMatch; graine: number } {
+  const adv = c.adversaires.length > 0 ? c.adversaires : ["macron" as IdPerso];
+  const stage = c.stage === "hasard" ? ID_STAGES[Math.min(ID_STAGES.length - 1, Math.floor(alea * ID_STAGES.length))] : c.stage;
+  const joueurs = [c.perso, ...adv].slice(0, 6).map((perso, i) => ({ port: i, perso, couleur: i, ...(c.equipes ? { equipe: i === 0 ? 0 : 1 } : {}) }));
+  return {
+    config: { stage, stocks: c.stocks, dureeMin: c.dureeMin, equipes: c.equipes, tirAllie: c.tirAllie, joueurs },
+    graine: (Math.floor(alea * 0x7fffffff) >>> 0) || 1,
+  };
 }
