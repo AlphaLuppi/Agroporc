@@ -2,7 +2,7 @@
 
 Statut : spec de conception (2026-11-13), branche `baston`. Rien n'est encore construit.
 
-Demande de l'utilisateur : « un petit jeu type Smash Bros, avec juste un perso de chaque archétype : un représentant des restos du site, un tigre, Elsa du truck, un zombie […]. Utilise les frame data de PM ou P+ pour assurer un équilibrage déjà fait, axé compétitif, avec les mécaniques de Melee mais avec le L-cancel automatique. » Puis : « essaie de coller Link et Falco à des persos », « chacun sa machine », approche A validée, Macron validé, sur Captain Falcon avec un « Macron Punch ».
+Demande de l'utilisateur : « un petit jeu type Smash Bros, avec juste un perso de chaque archétype : un représentant des restos du site, un tigre, Elsa du truck, un zombie […]. Utilise les frame data de PM ou P+ pour assurer un équilibrage déjà fait, axé compétitif, avec les mécaniques de Melee mais avec le L-cancel automatique. » Puis : « essaie de coller Link et Falco à des persos », « chacun sa machine », approche A validée, Macron validé, sur Captain Falcon avec un « Macron Punch », puis un chef du Trèfle en Marth (6ᵉ perso).
 
 ## 1. Intention
 
@@ -14,7 +14,7 @@ Réussi si deux joueurs de Melee s'y retrouvent (wavedash, DI, tech, edgeguard s
 
 **Objectifs (v1)**
 - 1v1 en ligne, règles de tournoi : 4 stocks, 8 minutes, égalité départagée au pourcentage puis sudden death.
-- 5 persos, 3 stages, mode entraînement local.
+- 6 persos, 3 stages, mode entraînement local.
 - Mécaniques de Melee / P+ listées au § 5.
 - Manette (adaptateur GameCube ou Xbox) et clavier, touches modifiables.
 
@@ -44,6 +44,7 @@ Chaque perso reprend **les attributs et les frame data d'un perso de P+** (versi
 | Elsa (Truck Muche) | Link | zoner, arsenal de projectiles, grappin | flèche = brochette lancée ; boomerang = barquette de frites ; bombe = cocotte-minute ; grappin = chaîne du passe-plat ; épée = louche |
 | Le chef de La Mijote | Ganondorf | poids lourd, gros dégâts, mobilité faible | coups de cocotte et de poing ; warlock punch = coup de cocotte en fonte |
 | Le Zombie (tigre zombie) | Peach | flotteur, contrôle au sol | float = lévitation de mort-vivant ; navets = bouts de corps arrachés au sol ; toad = nuée de mouches ; parasol = plafonnier arraché |
+| Le chef du Bistrot Trèfle | Marth | épéiste, contrôle de l'espace, tipper | lame = grand couteau de chef (tipper à la pointe) ; counter = parade à la planche ; shieldbreaker = coup de couteau chargé ; dolphin slash = taillade montante |
 | Macron | Captain Falcon | rapide, punitions lourdes, gros combos | neutral-B = **Macron Punch** (charge, cri « En marche ! ») ; down-B = glissade en costume ; side-B = uppercut « Jupiter » ; up-B = saisie qui grimpe |
 
 Pour chaque perso, on reprend tel quel : poids, gravité, vitesse de chute et de fast-fall, jump squat, hauteurs de saut, vitesses au sol et en l'air, traction, friction, dash, run, tailles des hurtboxes (redimensionnées si la silhouette l'impose, cf. § 10), et pour chaque coup les frames d'activité, l'IASA, le landing lag (déjà divisé, § 5.2), et pour chaque hitbox : dégâts, angle, BKB, KBG, WDSK, taille, position, effet, priorité.
@@ -98,7 +99,7 @@ Les trois sont jouables en 1v1 en ligne ; l'hôte choisit ou laisse au hasard.
 ## 8. Rendu, son, interface
 
 - three.js, **filaire dans le style du Palantir**, tokens `--ag-*`. Le jeu est strictement 2D ; la caméra 3D suit les deux persos et zoome selon leur écart, comme Melee.
-- Persos : modèles filaires low-poly construits dans le code, avec un squelette simple et des poses clés par coup, calées sur les frames d'activité. Les GLB du site (tigre, Macron) ne sont pas utilisés en v1 : animer ~40 coups par perso sur ces squelettes coûterait trop cher. Option d'entraînement : afficher hitboxes et hurtboxes.
+- Persos : modèles filaires low-poly construits dans le code, avec un squelette simple et des poses clés par coup, calées sur les frames d'activité. Les GLB du site (tigre, Macron) ne sont pas utilisés en v1 : animer ~40 coups par perso (6 persos) sur ces squelettes coûterait trop cher. Option d'entraînement : afficher hitboxes et hurtboxes.
 - Effets : flash de hitlag, éjection, étoile de blast zone, shield en bulle filaire.
 - Sons synthétisés en WebAudio comme Rocket (aucun fichier, aucun son de Nintendo).
 - HUD : pourcentage et stocks par joueur, chrono, indicateur réseau (ping, rollbacks).
