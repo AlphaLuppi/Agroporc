@@ -13,7 +13,7 @@ export type Action =
   | "accroupi" | "jumpSquat" | "saut" | "chute" | "chuteSpeciale" | "atterrissage" | "atterrissageSpecial"
   | "airdodge" | "wavedash" | "traverser"
   | "coup" | "rebond"
-  | "shield" | "shieldStun" | "shieldCasse" | "etourdi" | "roulade" | "esquive"
+  | "shield" | "shieldStun" | "shieldOff" | "shieldCasse" | "etourdi" | "roulade" | "esquive"
   | "prise" | "tenu" | "lancer" | "lance" | "lache"
   | "hitstun" | "tumble" | "couche" | "tech" | "techRoulade" | "techMur" | "techPlafond" | "releve" | "releveRoulade" | "releveAttaque"
   | "rebord" | "rebordReleve" | "rebordRoulade" | "rebordSaut" | "rebordAttaque"
@@ -56,6 +56,8 @@ export interface EtatPerso {
   /** victimes déjà touchées par l'instance : "port:groupe;port:groupe" */
   touches: string;
   hitlag: number;
+  /** la frame jouée était une frame de hitlag (le perso n'a pas avancé) */
+  gele: boolean;
   hitstun: number;
   /** vitesse de knockback lancée à la fin du hitlag */
   kbAttente: number;
@@ -100,7 +102,7 @@ export function creerEtatPerso(p: Perso, port: number, pos: Vec2, dir: 1 | -1, e
     action: "attente", fa: 0, sautsAir: p.attributs.sautsAir, fastFall: false,
     sxN: 0, syN: 0, cxN: 0, cyN: 0, sautTenu: false, lag: 0,
     pourcent: 0, stocks: 4, coup: "", charge: 0, instance: 0, touches: "",
-    hitlag: 0, hitstun: 0, kbAttente: 0, angleAttente: 0, intangible: 0, invincible: 0, stale: "",
+    hitlag: 0, gele: false, hitstun: 0, kbAttente: 0, angleAttente: 0, intangible: 0, invincible: 0, stale: "",
     shield: 60, shieldDebut: 0, shieldStun: 0,
     tient: -1, tenuPar: -1, mash: 0, techTampon: 0, techVerrou: 0,
     rebord: -1, prisesRebord: 0, objet: -1, dernierAgresseur: -1,

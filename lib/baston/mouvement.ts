@@ -9,10 +9,11 @@
 import { BOUTON, FRAMES_SMASH, SEUIL_GACHETTE, SEUIL_SMASH, STICK_MAX, ZONE_MORTE, type EntreeFrame } from "./contrat";
 import { appuye, normaliserStick, tenu } from "./entree";
 import { resoudreEcb, solSous } from "./collision";
-import { DECROISSANCE_KB } from "./formules";
+import { DECROISSANCE_KB, SHIELD } from "./formules";
 import type { Stage } from "./stages";
 import { AU_SOL_ACTIONNABLE, EN_AIR_ACTIONNABLE, changerAction, ecbDe, persoDe, type EtatPerso } from "./perso";
 import { lagAtterrissageCoup } from "./attaques";
+import { atterrirEnTumble, toucherParoi } from "./tech";
 
 /** Seuils et réglages du mouvement (valeurs de Melee reprises par P+ ; `estimé` = non publié, cf. MANQUES.md). */
 export const MOUV = {
@@ -45,8 +46,13 @@ export interface Lecture {
 }
 
 export type TypeEvenementPerso =
-  | "saut" | "doubleSaut" | "atterrissage" | "wavedash" | "airdodge" | "quitteSol" | "fastFall" | "traverser" | "dash" | "demiTour";
+  | "saut" | "doubleSaut" | "atterrissage" | "wavedash" | "airdodge" | "quitteSol" | "fastFall" | "traverser" | "dash" | "demiTour"
+  | "pummel" | "lancer" | "liberation" | "tech" | "missedTech";
 export interface EvenementPerso { t: TypeEvenementPerso; port: number }
+
+/** actions qui s'arrêtent au bord de la plateforme (on vacille au lieu de tomber) */
+const BORD_ARRETE: ReadonlySet<string> = new Set(["marche", "attente", "accroupi", "roulade", "esquive", "techRoulade", "releveRoulade", "tech",
+  "releve", "couche", "shield", "shieldStun", "shieldOff", "etourdi", "prise", "tenu", "lache"]);
 
 const signe = (v: number): -1 | 0 | 1 => (v > 0 ? 1 : v < 0 ? -1 : 0);
 const vers = (v: number, cible: number, pas: number): number => (v < cible ? Math.min(cible, v + pas) : Math.max(cible, v - pas));
@@ -198,11 +204,18 @@ export function decroitreKb(e: EtatPerso): void {
 }
 
 /** Atterrit : choix de l'action d'atterrissage selon l'action en l'air. */
-export function atterrir(e: EtatPerso, solIndex: number, ev: EvenementPerso[]): void {
+export function atterrir(e: EtatPerso, solIndex: number, ev: EvenementPerso[], sx = 0): void {
   const A = persoDe(e).attributs;
   const a = e.action;
   e.auSol = true; e.sol = solIndex; e.vy = 0; e.kby = 0; e.fastFall = false;
   e.sautsAir = A.sautsAir; e.speciauxAir = 0; e.prisesRebord = 0; e.traverser = 0;
+  if (a === "tumble") {
+    atterrirEnTumble(e, sx);
+    ev.push({ t: e.action === "couche" ? "missedTech" : "tech", port: e.port });
+    return;
+  }
+  if (a === "hitstun" || a === "tenu" || a === "lache") return;
+  if (a === "shieldCasse") { changerAction(e, "etourdi"); e.lag = SHIELD.cassureStun; e.vx = 0; return; }
   if (a === "airdodge") {
     e.vy = 0;
     changerAction(e, "wavedash");
@@ -262,6 +275,8 @@ export function integrer(e: EtatPerso, l: Lecture, stage: Stage, ev: EvenementPe
       case "demiTour":
         frictionSol(e, A.friction * 2);
         break;
+      case "roulade": case "techRoulade": case "releveRoulade":
+        break; // vitesse fixée par l'action
       default:
         frictionSol(e, A.friction);
     }
@@ -269,7 +284,7 @@ export function integrer(e: EtatPerso, l: Lecture, stage: Stage, ev: EvenementPe
     let nx = e.x + dx;
     const sol = e.sol >= 0 ? stage.sols[e.sol] : solSous({ x: e.x, y: e.y }, stage, false);
     // la marche s'arrête au bord (on vacille), tout le reste en tombe
-    if (sol && (e.action === "marche" || e.action === "attente" || e.action === "accroupi") && e.kbx === 0) {
+    if (sol && BORD_ARRETE.has(e.action) && e.kbx === 0) {
       if (nx > sol.x2) { nx = sol.x2; e.vx = 0; }
       if (nx < sol.x1) { nx = sol.x1; e.vx = 0; }
     }
@@ -278,7 +293,7 @@ export function integrer(e: EtatPerso, l: Lecture, stage: Stage, ev: EvenementPe
     const ici = solSous({ x: e.x, y: e.y }, stage, false);
     if (!ici) {
       e.auSol = false; e.sol = -1;
-      if (e.action !== "coup" && e.action !== "hitstun" && e.action !== "tumble") changerAction(e, "chute");
+      if (e.action !== "coup" && e.action !== "hitstun" && e.action !== "tumble" && e.action !== "rebond") changerAction(e, "chute");
       ev.push({ t: "quitteSol", port: e.port });
     } else e.sol = stage.sols.indexOf(ici);
   } else {
@@ -292,11 +307,11 @@ export function integrer(e: EtatPerso, l: Lecture, stage: Stage, ev: EvenementPe
     const ecb = ecbDe(p);
     const r = resoudreEcb({ x: e.x, y: e.y }, { x: e.vx + e.kbx, y: e.vy + e.kby }, ecb, stage, e.traverser > 0);
     e.x = r.pos.x; e.y = r.pos.y;
-    if (r.mur !== 0) { e.vx = 0; e.kbx = 0; }
-    if (r.plafond) { e.vy = Math.min(0, e.vy); e.kby = Math.min(0, e.kby); }
+    if (r.mur !== 0) { if (e.action === "tumble") toucherParoi(e, false); else { e.vx = 0; e.kbx = 0; } }
+    if (r.plafond) { if (e.action === "tumble") toucherParoi(e, true); else { e.vy = Math.min(0, e.vy); e.kby = Math.min(0, e.kby); } }
     decroitreKb(e);
     if (r.auSol && r.sol) {
-      atterrir(e, stage.sols.indexOf(r.sol), ev);
+      atterrir(e, stage.sols.indexOf(r.sol), ev, l.sx);
       return;
     }
     // gravité

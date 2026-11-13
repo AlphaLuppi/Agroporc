@@ -85,6 +85,10 @@ export function deciderAttaque(e: EtatPerso, l: Lecture): boolean {
       else lancerCoup(e, "fsmash", signe(l.cx) as 1 | -1);
       return true;
     }
+    if (l.z && a !== "jumpSquat") {
+      lancerCoup(e, a === "dash" || a === "course" ? "dashGrab" : "grab");
+      return true;
+    }
     if (!l.a) return false;
     if (a === "jumpSquat") {
       if (l.smashY && l.sy > 0) { lancerCoup(e, "usmash"); return true; }
@@ -169,24 +173,26 @@ export interface HitboxMonde {
   mult: number;
 }
 
-/** Hitboxes actives du coup en cours (frame `fa + 1`), placées selon la position et l'orientation du perso. */
+/**
+ * Hitboxes actives du coup, placées selon la position et l'orientation du perso. Lues APRÈS le pas du perso : la frame jouée est `fa`.
+ */
 export function hitboxesActives(e: EtatPerso): HitboxMonde[] {
-  if (e.action !== "coup") return [];
+  if (e.action !== "coup" || e.gele) return [];
   const c = coupDe(e);
   if (!c) return [];
-  const f = e.fa + 1;
+  const f = e.fa;
   const mult = c.charge !== undefined ? multiplicateurCharge(e.charge) : 1;
   const out: HitboxMonde[] = [];
   for (const h of c.hitboxes) if (f >= h.debut && f <= h.fin) out.push({ port: e.port, h, x: e.x + h.x * e.dir, y: e.y + h.y, mult });
   return out;
 }
 
-/** Le perso est-il intangible à cette frame (compteur, ou fenêtre d'intangibilité du coup) ? */
+/** Le perso est-il intangible à la frame jouée (compteur, ou fenêtre d'intangibilité du coup, frame `fa` après le pas) ? */
 export function estIntangible(e: EtatPerso): boolean {
   if (e.intangible > 0 || e.invincible > 0) return true;
   if (e.action === "coup") {
     const c = coupDe(e);
-    const f = e.fa + 1;
+    const f = e.fa;
     if (c?.intangible?.some(([a, b]) => f >= a && f <= b)) return true;
   }
   return false;

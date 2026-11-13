@@ -15,7 +15,10 @@ import {
   coupDe, deciderAttaque, estAerien, estIntangible, finirCoup, hitboxesActives, REBOND_FRAMES, tenirCharge, type HitboxMonde,
 } from "./attaques";
 import { avancerAction, deciderMouvement, integrer, lire, type EvenementPerso, type Lecture } from "./mouvement";
-import { changerAction, persoDe, type EtatPerso } from "./perso";
+import { AU_SOL_ACTIONNABLE, changerAction, persoDe, type EtatPerso } from "./perso";
+import { ACTIONS_DEFENSE, bulleShield, deciderDefense, enShield, pasDefense, regenererShield, toucherShield } from "./defense";
+import { appliquerPrises, collecterPrises, deciderPrise, pasTenu, resoudrePrises, signalerPrise } from "./prises";
+import { ACTIONS_TECH, deciderCouche, jabReset, majTampon, pasTech } from "./tech";
 import type { Hurtbox } from "./persos/types";
 import type { Stage } from "./stages";
 
@@ -24,6 +27,7 @@ export interface ReglesCombat { equipes: boolean; tirAllie: boolean }
 export type EvenementCombat =
   | { t: "touche"; att: number; vic: number; coup: string; degats: number; kb: number; angle: number; hitlag: number; tipper: boolean; effet: string }
   | { t: "clank"; a: number; b: number }
+  | { t: "shield"; att: number; vic: number; degats: number; casse: boolean; powershield: boolean }
   | { t: "rebond"; port: number };
 
 /** Distance d'un point à un segment. */
@@ -104,6 +108,7 @@ export function resoudreCoups(persos: readonly EtatPerso[], regles: ReglesCombat
     if (!hbs || hbs.length === 0) continue;
     for (const vic of persos) {
       if (vic === att || hors(vic) || estIntangible(vic)) continue;
+      if (vic.tenuPar === att.port) continue; // le pris n'est touché que par le pummel et le lancer
       if (memeEquipe(att, vic, regles) && !regles.tirAllie) continue;
       const parGroupe = new Map<number, HitboxMonde>();
       for (const hb of hbs) {
@@ -111,7 +116,9 @@ export function resoudreCoups(persos: readonly EtatPerso[], regles: ReglesCombat
         if (dejaTouche(att, vic.port, g)) continue;
         if (hb.h.cible === "sol" && !vic.auSol) continue;
         if (hb.h.cible === "air" && vic.auSol) continue;
-        if (!toucheHurtbox(hb, vic)) continue;
+        const bulle = enShield(vic) ? bulleShield(vic) : null;
+        const dansBulle = !!bulle && Math.hypot(hb.x - bulle.x, hb.y - bulle.y) <= hb.h.rayon + bulle.r;
+        if (!dansBulle && !toucheHurtbox(hb, vic)) continue;
         const cur = parGroupe.get(g);
         if (!cur || hb.h.id < cur.h.id) parGroupe.set(g, hb);
       }
@@ -134,6 +141,20 @@ export function resoudreCoups(persos: readonly EtatPerso[], regles: ReglesCombat
   for (const vp of [...parVictime.keys()].sort((a, b) => a - b)) {
     const cs = parVictime.get(vp)!.sort((a, b) => a.att.port - b.att.port || a.hb.h.id - b.hb.h.id);
     const vic = cs[0].vic;
+    if (enShield(vic)) {
+      const total = cs.reduce((s, c) => s + c.hb.h.degats * c.hb.mult, 0);
+      const ps = vic.action === "shield" && vic.sp1 === 1 && vic.fa < 4;
+      const cote = vic.x >= cs[0].att.x ? 1 : -1;
+      const casse = toucherShield(vic, total, cote);
+      const hl = calculHitlag(total, false);
+      vic.hitlag = hl;
+      for (const c of cs) {
+        hitlagAtt.set(c.att.port, Math.max(hitlagAtt.get(c.att.port) ?? 0, hl));
+        c.att.touches += `${vp}:${c.hb.h.groupe ?? 0};`;
+        ev.push({ t: "shield", att: c.att.port, vic: vp, degats: c.hb.h.degats * c.hb.mult, casse, powershield: ps });
+      }
+      continue;
+    }
     const crouch = vic.auSol && vic.action === "accroupi";
     // dégâts (staling de l'attaquant lu avant la frame)
     const dmgs = cs.map((c) => c.hb.h.degats * c.hb.mult * facteurStale(c.att.coup, c.att.stale ? c.att.stale.split(",") : []));
@@ -158,8 +179,11 @@ export function resoudreCoups(persos: readonly EtatPerso[], regles: ReglesCombat
     vic.fastFall = false;
     vic.shieldStun = 0;
     const seRetient = crouch && !estTumble(kbMax);
-    changerAction(vic, seRetient ? "accroupi" : estTumble(kbMax) ? "tumble" : "hitstun");
-    if (seRetient) vic.hitstun = 0;
+    if (jabReset(vic, estTumble(kbMax))) { vic.angleAttente = 0; }
+    else {
+      changerAction(vic, seRetient ? "accroupi" : estTumble(kbMax) ? "tumble" : "hitstun");
+      if (seRetient) vic.hitstun = 0;
+    }
     for (const x of cs) {
       hitlagAtt.set(x.att.port, Math.max(hitlagAtt.get(x.att.port) ?? 0, Math.floor(calculHitlag(total, elec) * (x.hb.h.hitlag ?? 1))));
       if (x.att.touches === "") stalesAFaire.add(x.att.port);
@@ -206,8 +230,9 @@ export function pasHitlag(e: EtatPerso, l: Lecture): void {
 }
 
 /**
- * Une frame complète pour un groupe de persos : lecture des entrées, hitlag, coups, mouvement, physique, avance des actions, puis
- * résolution des coups. Les persos sont traités chacun sur son propre état (aucune lecture croisée avant la résolution).
+ * Une frame complète pour un groupe de persos : lecture des entrées, hitlag, décisions (prise, couché, défense, coups, mouvement),
+ * physique, avance des actions, puis résolution des coups et des prises. Les persos sont traités chacun sur son propre état
+ * (aucune lecture croisée avant la résolution).
  */
 export function pasCombat(
   persos: EtatPerso[], entrees: readonly EntreeFrame[], precs: readonly EntreeFrame[], stage: Stage, regles: ReglesCombat,
@@ -218,20 +243,38 @@ export function pasCombat(
     const l = lire(e, entrees[i], precs[i]);
     pasPersoSansCombat(e, l, stage, evp);
   });
+  const prises = collecterPrises(persos, regles);
   const evc = resoudreCoups(persos, regles);
+  const touches = new Set<number>();
+  for (const x of evc) if (x.t === "touche" || x.t === "shield") touches.add(x.vic);
+  appliquerPrises(prises, touches);
+  resoudrePrises(persos, evp);
   return { persos: evp, combat: evc };
 }
 
+const coupInterruptible = (e: EtatPerso): boolean => {
+  const c = coupDe(e);
+  return !!c && c.iasa !== undefined && e.fa + 1 >= c.iasa;
+};
+
 /** Frame d'un perso : hitlag, compteurs, décisions, physique, avance de l'action (sans la résolution des coups). */
 export function pasPersoSansCombat(e: EtatPerso, l: Lecture, stage: Stage, evp: EvenementPerso[]): void {
+  e.gele = e.hitlag > 0;
   if (e.hitlag > 0) { pasHitlag(e, l); return; }
-  if (e.intangible > 0) e.intangible--;
+  if (e.intangible > 0 && !ACTIONS_DEFENSE.has(e.action) && !ACTIONS_TECH.has(e.action)) e.intangible--;
   if (e.invincible > 0) e.invincible--;
+  majTampon(e, l);
+  regenererShield(e);
+  if (e.action === "tenu") { pasTenu(e, l, evp); e.fa++; return; }
   if (e.action === "hitstun" || e.action === "tumble") {
     if (e.hitstun > 0) e.hitstun--;
     if (e.hitstun === 0 && e.action === "hitstun") changerAction(e, e.auSol ? "attente" : "chute");
   }
-  if (!deciderAttaque(e, l)) {
+  const actionnableSol = e.auSol && (AU_SOL_ACTIONNABLE.has(e.action) || (e.action === "coup" && coupInterruptible(e)));
+  if (e.action === "prise") deciderPrise(e, l);
+  else if (e.action === "couche") deciderCouche(e, l);
+  else if (e.action === "shield") deciderDefense(e, l, stage, evp, false);
+  else if (!(actionnableSol && l.shieldTenu && !l.a && !l.z && deciderDefense(e, l, stage, evp, true)) && !deciderAttaque(e, l)) {
     // IASA d'un coup, fin de hitstun d'un tumble : on a la main comme en attente / en chute
     const prete = (e.action === "coup" && coupInterruptible(e)) || (e.action === "tumble" && e.hitstun === 0);
     if (prete) {
@@ -241,14 +284,21 @@ export function pasPersoSansCombat(e: EtatPerso, l: Lecture, stage: Stage, evp: 
       else { e.action = a; e.fa = fa; }
     } else if (e.action !== "coup") deciderMouvement(e, l, stage, evp);
   }
+  if (ACTIONS_DEFENSE.has(e.action)) pasDefense(e, l, false);
+  if (ACTIONS_TECH.has(e.action)) pasTech(e, false);
   if (e.action === "coup" && tenirCharge(e, l)) { integrer(e, l, stage, evp); return; }
   integrer(e, l, stage, evp);
   if (e.action === "rebond") { e.fa++; if (e.fa >= e.lag) { e.lag = 0; changerAction(e, e.auSol ? "attente" : "chute"); } return; }
-  if (e.action === "coup") { e.fa++; finirCoup(e); return; }
+  if (e.action === "coup") {
+    signalerPrise(e, evp);
+    e.fa++;
+    const tenait = e.tient >= 0 && e.coup === "pummel";
+    finirCoup(e);
+    if (tenait && e.action !== "coup" && e.tient >= 0) changerAction(e, "prise");
+    return;
+  }
+  if (ACTIONS_DEFENSE.has(e.action)) { e.fa++; pasDefense(e, l, true); return; }
+  if (ACTIONS_TECH.has(e.action)) { e.fa++; pasTech(e, true); return; }
+  if (e.action === "prise" || e.action === "shieldCasse" || e.action === "hitstun" || e.action === "tumble") { e.fa++; return; }
   avancerAction(e);
 }
-
-const coupInterruptible = (e: EtatPerso): boolean => {
-  const c = coupDe(e);
-  return !!c && c.iasa !== undefined && e.fa + 1 >= c.iasa;
-};

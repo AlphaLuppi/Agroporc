@@ -91,7 +91,7 @@ Tout aérien qui atterrit pendant son animation prend **le landing lag L-cancel�
 
 ### 5.3 Techniques à reproduire
 
-Wavedash, waveland, dash dance, foxtrot, moonwalk si P+ le permet, short hop et full hop, fast-fall, double saut, tech (sur place, roulade, mur, plafond), missed tech, jab reset, edgeguard, règles de rebord de P+ (invincibilité, ledge hog, limite de prises de rebord en v1 seulement si P+ l'impose), ledge dash, shield drop, grab, pummel, lancers, grab release, chaînes de throws, crouch cancel, pivot, reverse aerial rush, B-reverse et wavebounce, réflecteurs, projectiles, et toutes les techniques propres aux 5 bases de P+ (shine des spacies, float de Peach, grappin de Link, etc.).
+Wavedash, waveland, edge cancel (aérien qui atterrit au bord et le dépasse : landing lag annulé, il passe en chute ; spécial qui glisse hors du bord : chute ; demande de l'utilisateur, 2026-11-13), dash dance, foxtrot, moonwalk si P+ le permet, short hop et full hop, fast-fall, double saut, tech (sur place, roulade, mur, plafond), missed tech, jab reset, edgeguard, règles de rebord de P+ (invincibilité, ledge hog, limite de prises de rebord en v1 seulement si P+ l'impose), ledge dash, shield drop, grab, pummel, lancers, grab release, chaînes de throws, crouch cancel, pivot, reverse aerial rush, B-reverse et wavebounce, réflecteurs, projectiles, et toutes les techniques propres aux 5 bases de P+ (shine des spacies, float de Peach, grappin de Link, etc.).
 
 ## 6. Stages
 
