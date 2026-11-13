@@ -16,7 +16,7 @@ Réussi si deux joueurs de Melee s'y retrouvent (wavedash, DI, tech, edgeguard s
 - 1v1 en ligne, règles de tournoi : 4 stocks, 8 minutes, égalité départagée au pourcentage puis sudden death.
 - 6 persos, 3 stages, mode entraînement local.
 - Mécaniques de Melee / P+ listées au § 5.
-- Manette (adaptateur GameCube ou Xbox) et clavier, touches modifiables.
+- Manette Xbox / standard et clavier, touches modifiables.
 
 **Non-objectifs (v1)** : 2v2 et free-for-all, objets de stage (les objets créés par les persos sont DANS la v1 : navets et tirages rares du Zombie, cocotte-minute et frites d'Elsa qu'on rattrape, relance et Z-drop, comme dans P+), IA de combat, classement, spectateurs, chat, rejeux enregistrés, mobile / tactile, musique.
 
@@ -107,7 +107,8 @@ Les trois sont jouables en 1v1 en ligne ; l'hôte choisit ou laisse au hasard.
 
 ## 9. Contrôles
 
-- Gamepad API. Adaptateur GameCube (mappings variables selon l'adaptateur et le navigateur : écran de calibration des sticks et gâchettes), manette Xbox / standard.
+- Gamepad API, cible principale : **manette Xbox / standard** (personne n'utilise d'adaptateur GameCube). Un adaptateur GameCube marche au mieux par la Gamepad API, avec calibration des sticks ; pas de WebHID / WebUSB.
+- Gâchettes analogiques Xbox pour le shield léger, stick gauche pour wavedash et DI : zone morte et quantification calées pour que les angles de wavedash de P+ restent atteignables.
 - Clavier : stick numérique plus une touche « tilt » (stick à mi-course) et une touche d'angle pour le wavedash ; le clavier reste un second choix assumé.
 - Toutes les touches modifiables, sur le modèle de `lib/rocket/liaisons.ts` ; Échap / Start toujours sur la pause (menu sans gel en ligne).
 
@@ -118,6 +119,7 @@ Les trois sont jouables en 1v1 en ligne ; l'hôte choisit ou laisse au hasard.
 - Hurtboxes : si une silhouette au thème diffère trop du perso de base, les hurtboxes restent celles de la base (l'équilibrage prime sur le visuel).
 - Crochet hors production `window.__baston` (état, avancer, geler, entrées, téléporter), e2e Playwright en ligne à deux Chromium sur des ports libres, comme `e2e_rocket_en_ligne.mjs`.
 - CLAUDE.md mis à jour à la fin.
+- **Recette** : pas de P+ sous Dolphin pour comparer. Fidélité vérifiée par des tests sur les chiffres (attributs, frames, formules) et par des sessions de jeu de l'utilisateur, joueur de Melee, à chaque perso livré.
 
 ## 11. Ce qui reste au constructeur
 
