@@ -292,7 +292,12 @@ export function integrer(e: EtatPerso, l: Lecture, stage: Stage, ev: EvenementPe
     e.vx = Math.max(-A.vitesseSautHMax, Math.min(A.vitesseSautHMax, vx));
     changerAction(e, "saut");
     ev.push({ t: "saut", port: e.port });
-    if (e.sp1 === 1 || l.shieldNumerique || l.shield) { e.sp1 = 0; demarrerAirdodge(e, l, ev); }
+    if (e.sp1 === 1 || l.shieldNumerique || l.shield) {
+      // le saut a déjà soulevé le perso de sa vitesse de départ : sans composante vers le bas, l'airdodge reste en l'air
+      e.y += e.vy;
+      e.sp1 = 0;
+      demarrerAirdodge(e, l, ev);
+    }
   }
 
   if (e.auSol && e.kby > 0) { e.auSol = false; e.sol = -1; }

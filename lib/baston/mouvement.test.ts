@@ -70,9 +70,19 @@ describe("mouvement", () => {
     expect(qq).toBeGreaterThan(0);
   });
 
+  it("airdodge horizontal à la sortie du jump squat : il reste en l'air (pas de wavedash sans composante vers le bas)", () => {
+    const e = creerEtatPerso(tigre, 0, { x: 0, y: 0 }, 1);
+    jouer(e, [E({ b: BOUTON.X }), ...n(A.jumpSquat - 1, E()), E({ sx: 80, sy: 0, b: BOUTON.R })]);
+    expect(e.action).toBe("airdodge");
+    expect(e.auSol).toBe(false);
+    expect(e.y).toBeGreaterThan(0);
+  });
+
   it("le wavedash donne 10 frames d'atterrissage", () => {
     const e = creerEtatPerso(tigre, 0, { x: 0, y: 0 }, 1);
     jouer(e, [E({ b: BOUTON.X }), ...n(A.jumpSquat - 1, E()), E({ sx: 76, sy: -25, b: BOUTON.R })]);
+    // le saut soulève d'abord le perso : il retombe en quelques frames
+    for (let i = 0; i < 4 && e.action !== "wavedash"; i++) jouer(e, [E()]);
     expect(e.action).toBe("wavedash");
     let f = 1; // la frame d'atterrissage compte
     while (e.action === "wavedash") { jouer(e, [E()]); f++; }
