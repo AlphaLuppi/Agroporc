@@ -99,7 +99,9 @@ Les trois sont jouables en 1v1 en ligne ; l'hôte choisit ou laisse au hasard.
 ## 8. Rendu, son, interface
 
 - three.js, **filaire dans le style du Palantir**, tokens `--ag-*`. Le jeu est strictement 2D ; la caméra 3D suit les deux persos et zoome selon leur écart, comme Melee.
-- Persos : modèles filaires low-poly construits dans le code, avec un squelette simple et des poses clés par coup, calées sur les frames d'activité. Les GLB du site (tigre, Macron) ne sont pas utilisés en v1 : animer ~40 coups par perso (6 persos) sur ces squelettes coûterait trop cher. Option d'entraînement : afficher hitboxes et hurtboxes.
+- **Le Tigre et Macron utilisent les modèles du site** (demande de l'utilisateur) : `public/tigre/tigre.glb` en tigre bipède, sur le modèle des bots du Battle Royale (`lib/fps/bot-tigre-anim.ts`, `lib/tigre3d/`), et `public/macron/macron.glb` (squelette de `lib/macron3d/os.ts`, IK de `pose.ts`). Chaque coup = poses clés sur les os du GLB, calées sur les frames d'activité ; chargement par `chargerModele` / cache partagé comme l'arène, jamais `libererModele`.
+- Les quatre autres (Elsa, chefs de La Mijote et du Trèfle, Zombie) : modèles filaires low-poly construits dans le code (Elsa peut partir de `lib/fps/vendeuses.ts` / `rendu-vendeuses.ts`), squelette simple et poses clés par coup.
+- Option d'entraînement : afficher hitboxes et hurtboxes.
 - Effets : flash de hitlag, éjection, étoile de blast zone, shield en bulle filaire.
 - Sons synthétisés en WebAudio comme Rocket (aucun fichier, aucun son de Nintendo).
 - HUD : pourcentage et stocks par joueur, chrono, indicateur réseau (ping, rollbacks).
@@ -123,7 +125,7 @@ Les trois sont jouables en 1v1 en ligne ; l'hôte choisit ou laisse au hasard.
 
 ## 11. Ce qui reste au constructeur
 
-- Le nom définitif (« La Baston du Midi » est une proposition) et les noms des coups.
+- Les noms des coups (le nom « La Baston du Midi » est validé).
 - La factorisation réseau avec Rocket (§ 7).
 - Le format exact des tables de frame data et de l'état sérialisé.
 - La cadence des instantanés (20 Hz comme Rocket au départ, à mesurer).
