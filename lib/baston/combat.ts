@@ -60,7 +60,8 @@ export const memeEquipe = (a: EtatPerso, b: EtatPerso, r: ReglesCombat): boolean
 
 const dejaTouche = (att: EtatPerso, vic: number, groupe: number): boolean => att.touches.split(";").includes(`${vic}:${groupe}`);
 
-export const hors = (e: EtatPerso): boolean => e.action === "elimine" || e.stocks <= 0 && e.action === "respawn";
+/** Hors du combat : éliminé, ou en réapparition (caché puis sur la plateforme, invincible). */
+export const hors = (e: EtatPerso): boolean => e.action === "elimine" || e.action === "respawn";
 
 /** Source de coups qui n'est pas le corps d'un perso : projectile, objet lancé (lu après leur pas). */
 export interface SourceExterne {
