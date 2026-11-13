@@ -1,0 +1,128 @@
+# La Baston du Midi : jeu de combat de plateforme en ligne
+
+Statut : spec de conception (2026-11-13), branche `baston`. Rien n'est encore construit.
+
+Demande de l'utilisateur : « un petit jeu type Smash Bros, avec juste un perso de chaque archétype : un représentant des restos du site, un tigre, Elsa du truck, un zombie […]. Utilise les frame data de PM ou P+ pour assurer un équilibrage déjà fait, axé compétitif, avec les mécaniques de Melee mais avec le L-cancel automatique. » Puis : « essaie de coller Link et Falco à des persos », « chacun sa machine », approche A validée, Macron validé, sur Captain Falcon avec un « Macron Punch ».
+
+## 1. Intention
+
+Un jeu de combat de plateforme compétitif façon Melee, joué en ligne entre collègues, chacun sur sa machine. Le casting est au thème du site, mais le ressenti et l'équilibrage sont ceux de Project+ (P+) : on emprunte des frame data déjà rodées en tournoi au lieu d'équilibrer à la main. La seule entorse volontaire à Melee : le L-cancel est toujours appliqué, sans input.
+
+Réussi si deux joueurs de Melee s'y retrouvent (wavedash, DI, tech, edgeguard se comportent comme ils l'attendent) et si un match en ligne à 30–60 ms de ping se joue sans saccade visible.
+
+## 2. Objectifs, non-objectifs, anti-objectifs
+
+**Objectifs (v1)**
+- 1v1 en ligne, règles de tournoi : 4 stocks, 8 minutes, égalité départagée au pourcentage puis sudden death.
+- 5 persos, 3 stages, mode entraînement local.
+- Mécaniques de Melee / P+ listées au § 5.
+- Manette (adaptateur GameCube ou Xbox) et clavier, touches modifiables.
+
+**Non-objectifs (v1)** : 2v2 et free-for-all, objets de stage (les objets créés par les persos sont DANS la v1 : navets et tirages rares du Zombie, cocotte-minute et frites d'Elsa qu'on rattrape, relance et Z-drop, comme dans P+), IA de combat, classement, spectateurs, chat, rejeux enregistrés, mobile / tactile, musique.
+
+**Anti-objectifs** (ce qui ferait échouer le projet même s'il marche)
+- Une recréation de Smash : aucun nom, son, musique, modèle, icône, stage ou interface de Nintendo. Les persos ne doivent pas ressembler à Falco, Link, etc. : seuls les chiffres (frame data, attributs) et la logique des coups sont repris, l'habillage est entièrement au thème du site.
+- Du code de la décompilation de Melee (doldecomp) copié dans le dépôt : c'est du code Nintendo rétro-ingénié. Les formules sont réécrites à partir de documentations publiques (§ 5.1).
+- Un jeu « inspiré » dont les mécaniques s'écartent de P+ au point qu'un joueur compétitif ne les reconnaît plus.
+- Alourdir le premier chargement du site (même règle que Rocket Muche : tout derrière `import()`).
+
+## 3. Approche choisie
+
+Trois approches considérées :
+
+- **A. Serveur autoritaire + client à prédiction et rollback, sur le modèle de Rocket Muche en ligne.** Retenue. Réutilise ce qui tourne déjà en prod (`serveur-fps`, salons à code, reprise, anti-flood, horloge, prédicteur). Une divergence de calcul entre navigateurs est sans conséquence : chaque instantané du serveur recale le client. Coût : un aller-retour serveur de plus que le pair à pair, masqué par le rollback.
+- **B. Pair à pair GGPO en WebRTC (façon Slippi).** Latence minimale, mais exige un moteur identique au bit près sur tous les navigateurs (Rocket a mesuré que Node et Chromium divergent sur `exp`, `log`, la trigo) donc de la virgule fixe partout, et une désynchro tue la partie. Écartée pour la v1 ; le moteur pur et déterministe la garde possible plus tard.
+- **C. Délai fixe sans rollback.** Simple mais 4 à 6 frames de retard, incompatible avec des mécaniques à la frame près. Écartée.
+
+## 4. Casting
+
+Chaque perso reprend **les attributs et les frame data d'un perso de P+** (version 3.x la plus récente au moment de la construction). Habillage, noms des coups et effets sont au thème du site.
+
+| Perso | Base P+ | Archétype | Adaptations d'habillage |
+|---|---|---|---|
+| Le Tigre | Falco | rushdown, chute rapide, combos en piliers | laser = rugissement projectile ; shine = coup de griffe réflecteur ; side-B = bond griffu ; up-B = saut enflammé |
+| Elsa (Truck Muche) | Link | zoner, arsenal de projectiles, grappin | flèche = brochette lancée ; boomerang = barquette de frites ; bombe = cocotte-minute ; grappin = chaîne du passe-plat ; épée = louche |
+| Le chef de La Mijote | Ganondorf | poids lourd, gros dégâts, mobilité faible | coups de cocotte et de poing ; warlock punch = coup de cocotte en fonte |
+| Le Zombie (tigre zombie) | Peach | flotteur, contrôle au sol | float = lévitation de mort-vivant ; navets = bouts de corps arrachés au sol ; toad = nuée de mouches ; parasol = plafonnier arraché |
+| Macron | Captain Falcon | rapide, punitions lourdes, gros combos | neutral-B = **Macron Punch** (charge, cri « En marche ! ») ; down-B = glissade en costume ; side-B = uppercut « Jupiter » ; up-B = saisie qui grimpe |
+
+Pour chaque perso, on reprend tel quel : poids, gravité, vitesse de chute et de fast-fall, jump squat, hauteurs de saut, vitesses au sol et en l'air, traction, friction, dash, run, tailles des hurtboxes (redimensionnées si la silhouette l'impose, cf. § 10), et pour chaque coup les frames d'activité, l'IASA, le landing lag (déjà divisé, § 5.2), et pour chaque hitbox : dégâts, angle, BKB, KBG, WDSK, taille, position, effet, priorité.
+
+**Positions des hitboxes (décision du rédacteur)** : on n'extrait aucun fichier de jeu (`.pac`, animations), ce sont des données Nintendo. Timings, dégâts, angles, BKB, KBG, WDSK et tailles viennent des fiches publiques ; les positions sont placées à la main sur nos squelettes, en visant la portée et la trajectoire de la base (vérifiées contre les vidéos et visualiseurs de hitboxes publics). L'équilibrage reste celui de P+ à la frame près, la portée est approchée. Même chose pour les hurtboxes du § 10 : leurs tailles suivent la base, leur placement nos squelettes.
+
+**Source des chiffres** : frame data de P+ (changelog officiel et fiches de la communauté). Chaque table de perso cite sa source en tête de fichier ; un chiffre introuvable est marqué `// estimé` et listé dans un `MANQUES.md`.
+
+## 5. Mécaniques
+
+**Référence (décision du rédacteur)** : partout où Melee et P+ divergent (shield, powershield, rebord, hitlag, ASDI, tech, facteurs de knockback), **P+ prime**. Les formules ci-dessous sont celles de Melee que P+ reproduit ; là où P+ les retouche, on suit P+.
+
+### 5.1 Physique de base (Melee, réécrite à partir de documentations publiques)
+
+- Boucle à **60 frames/s**, tout est compté en frames comme dans Melee.
+- Formule de knockback de Melee (pourcentage, dégâts, poids, BKB, KBG, WDSK, ratio), seuil de tumble à 80, hitstun = ⌊KB × 0,4⌋, décroissance de vitesse de knockback (0,051 par frame), vitesse de lancement = KB × 0,03.
+- Hitlag (freeze frames) selon les dégâts, avec le multiplicateur électrique.
+- DI (±18°), SDI et ASDI, crouch cancel (KB × 2/3), staling (file des 9 derniers coups), angle Sakurai (361).
+- Shield : santé, régénération, shield stun, shield push, powershield (réflexion des projectiles), shield break, shield drop.
+- ECB (environment collision box) pour le sol et les bords.
+- Sources acceptées : SmashWiki, documentations communautaires des mécaniques de Melee et de P+. **Jamais le code de la décompilation.**
+
+### 5.2 L-cancel automatique
+
+Tout aérien qui atterrit pendant son animation prend **le landing lag L-cancelé de P+** (déjà la moitié du lag normal), sans aucun input. Le bouton de shield n'a aucun effet de L-cancel. Aucun indicateur à l'écran.
+
+### 5.3 Techniques à reproduire
+
+Wavedash, waveland, dash dance, foxtrot, moonwalk si P+ le permet, short hop et full hop, fast-fall, double saut, tech (sur place, roulade, mur, plafond), missed tech, jab reset, edgeguard, règles de rebord de P+ (invincibilité, ledge hog, limite de prises de rebord en v1 seulement si P+ l'impose), ledge dash, shield drop, grab, pummel, lancers, grab release, chaînes de throws, crouch cancel, pivot, reverse aerial rush, B-reverse et wavebounce, réflecteurs, projectiles, et toutes les techniques propres aux 5 bases de P+ (shine des spacies, float de Peach, grappin de Link, etc.).
+
+## 6. Stages
+
+Trois tracés **originaux**, dimensions dans la plage des stages légaux de P+ (blast zones, longueur de plateforme principale, hauteur des plateformes). Aucun tracé de Nintendo recopié à l'identique.
+
+- **Toit du Pôle R&D** : plateforme principale avec 3 plateformes traversables.
+- **Parking Sud** : une seule plateforme plate, sans plateformes flottantes.
+- **Truck Muche** : 2 plateformes basses ; le camion qui roule au fond est un décor pur, sans effet sur le jeu.
+
+Les trois sont jouables en 1v1 en ligne ; l'hôte choisit ou laisse au hasard.
+
+## 7. Réseau (approche A)
+
+- Chemin WebSocket **`/baston`** sur `serveur-fps`, aiguillé comme `/rocket`. Protocole propre `VERSION_BASTON = 1`, indépendant de `VERSION_PROTOCOLE` (arène) et de `VERSION_ROCKET`.
+- Le serveur exécute le moteur pur à 60 frames/s. Les clients envoient leurs entrées numérotées par frame (stick analogique quantifié, gâchettes analogiques, boutons), avec redondance des dernières frames comme Rocket.
+- Le client prédit sa propre entrée et répète la dernière entrée connue de l'adversaire, puis rejoue depuis chaque instantané du serveur (rollback du monde entier, au plus un par image).
+- **Entrée tardive (décision du rédacteur)** : le serveur rembobine dans une fenêtre bornée (8 frames, à mesurer) comme Rocket, refusé au travers d'une perte de stock ; au-delà, l'entrée est appliquée à la frame courante. Le délai d'entrée ci-dessous réduit le besoin de rembobiner.
+- **Délai d'entrée réglable** de 0 à 4 frames (défaut 1), comme sur Slippi : moins de rollbacks visibles en échange d'un peu de retard.
+- Salons à code de 4 lettres, liste des salons ouverts, reprise par jeton (20 s), revanche, comme Rocket en ligne. Une déconnexion non reprise donne la victoire à l'autre (pas de bot).
+- La factorisation avec `lib/rocket/reseau/` (horloge, limiteur, registre, client) est laissée au constructeur : soit extraire un socle commun, soit copier les modules. Contrainte : Rocket en ligne ne doit pas changer de comportement, ses tests restent verts.
+- Déploiement : `serveur-fps` reconstruit et redéployé **avant** la fusion du client, jamais `docker compose down -v`.
+
+## 8. Rendu, son, interface
+
+- three.js, **filaire dans le style du Palantir**, tokens `--ag-*`. Le jeu est strictement 2D ; la caméra 3D suit les deux persos et zoome selon leur écart, comme Melee.
+- Persos : modèles filaires low-poly construits dans le code, avec un squelette simple et des poses clés par coup, calées sur les frames d'activité. Les GLB du site (tigre, Macron) ne sont pas utilisés en v1 : animer ~40 coups par perso sur ces squelettes coûterait trop cher. Option d'entraînement : afficher hitboxes et hurtboxes.
+- Effets : flash de hitlag, éjection, étoile de blast zone, shield en bulle filaire.
+- Sons synthétisés en WebAudio comme Rocket (aucun fichier, aucun son de Nintendo).
+- HUD : pourcentage et stocks par joueur, chrono, indicateur réseau (ping, rollbacks).
+- Accès : bouton dans la vue Palantir à côté de Rocket Muche, panneau Hors ligne (entraînement) / En ligne, sélection de perso et de stage, écran de fin.
+
+## 9. Contrôles
+
+- Gamepad API. Adaptateur GameCube (mappings variables selon l'adaptateur et le navigateur : écran de calibration des sticks et gâchettes), manette Xbox / standard.
+- Clavier : stick numérique plus une touche « tilt » (stick à mi-course) et une touche d'angle pour le wavedash ; le clavier reste un second choix assumé.
+- Toutes les touches modifiables, sur le modèle de `lib/rocket/liaisons.ts` ; Échap / Start toujours sur la pause (menu sans gel en ligne).
+
+## 10. Contraintes techniques
+
+- Moteur pur dans **`lib/baston/`** : sans DOM, sans `three`, sans horloge ni hasard globaux, `Rng` injecté, déterministe, testé avec vitest à côté de chaque module. Tourne sous Node (serveur) et dans le navigateur.
+- UI dans `app/components/baston/`. Seuls les modules purs de configuration et l'UI sont importés statiquement par `Agroparc3D.tsx` ; le jeu et le réseau passent par `import()`, test de garde comme `ui-rocket.test.ts`.
+- Hurtboxes : si une silhouette au thème diffère trop du perso de base, les hurtboxes restent celles de la base (l'équilibrage prime sur le visuel).
+- Crochet hors production `window.__baston` (état, avancer, geler, entrées, téléporter), e2e Playwright en ligne à deux Chromium sur des ports libres, comme `e2e_rocket_en_ligne.mjs`.
+- CLAUDE.md mis à jour à la fin.
+
+## 11. Ce qui reste au constructeur
+
+- Le nom définitif (« La Baston du Midi » est une proposition) et les noms des coups.
+- La factorisation réseau avec Rocket (§ 7).
+- Le format exact des tables de frame data et de l'état sérialisé.
+- La cadence des instantanés (20 Hz comme Rocket au départ, à mesurer).
+- Les tracés précis des stages dans les plages de P+.
+- L'ordre de construction (moteur et entraînement local d'abord, réseau ensuite, est conseillé).
