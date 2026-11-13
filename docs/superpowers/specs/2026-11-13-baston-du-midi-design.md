@@ -2,7 +2,7 @@
 
 Statut : spec de conception (2026-11-13), branche `baston`. Rien n'est encore construit.
 
-Demande de l'utilisateur : « un petit jeu type Smash Bros, avec juste un perso de chaque archétype : un représentant des restos du site, un tigre, Elsa du truck, un zombie […]. Utilise les frame data de PM ou P+ pour assurer un équilibrage déjà fait, axé compétitif, avec les mécaniques de Melee mais avec le L-cancel automatique. » Puis : « essaie de coller Link et Falco à des persos », « chacun sa machine », approche A validée, Macron validé, sur Captain Falcon avec un « Macron Punch », puis un chef du Trèfle en Marth (6ᵉ perso).
+Demande de l'utilisateur : « un petit jeu type Smash Bros, avec juste un perso de chaque archétype : un représentant des restos du site, un tigre, Elsa du truck, un zombie […]. Utilise les frame data de PM ou P+ pour assurer un équilibrage déjà fait, axé compétitif, avec les mécaniques de Melee mais avec le L-cancel automatique. » Puis : « essaie de coller Link et Falco à des persos », « chacun sa machine », approche A validée, Macron validé, sur Captain Falcon avec un « Macron Punch », puis un chef du Trèfle en Marth (6ᵉ perso). Enfin (2026-11-13) : le Zombie est remplacé par Sylvain Durif, sur la même base (Peach).
 
 ## 1. Intention
 
@@ -21,7 +21,7 @@ Réussi si deux joueurs de Melee s'y retrouvent (wavedash, DI, tech, edgeguard s
 - Mécaniques de Melee / P+ listées au § 5.
 - Manette Xbox / standard et clavier, touches modifiables.
 
-**Non-objectifs (v1)** : objets de stage (les objets créés par les persos sont DANS la v1 : navets et tirages rares du Zombie, cocotte-minute et frites d'Elsa qu'on rattrape, relance et Z-drop, comme dans P+), IA de combat, classement, spectateurs, chat, rejeux enregistrés, mobile / tactile, musique.
+**Non-objectifs (v1)** : objets de stage (les objets créés par les persos sont DANS la v1 : carottes et tirages rares de Sylvain Durif, cocotte-minute et frites d'Elsa qu'on rattrape, relance et Z-drop, comme dans P+), IA de combat, classement, spectateurs, chat, rejeux enregistrés, mobile / tactile, musique.
 
 **Anti-objectifs** (ce qui ferait échouer le projet même s'il marche)
 - Une recréation de Smash : aucun nom, son, musique, modèle, icône, stage ou interface de Nintendo. Les persos ne doivent pas ressembler à Falco, Link, etc. : seuls les chiffres (frame data, attributs) et la logique des coups sont repris, l'habillage est entièrement au thème du site.
@@ -46,7 +46,7 @@ Chaque perso reprend **les attributs et les frame data d'un perso de P+** (versi
 | Le Tigre | Falco | rushdown, chute rapide, combos en piliers | laser = rugissement projectile ; shine = coup de griffe réflecteur ; side-B = bond griffu ; up-B = saut enflammé |
 | Elsa (Truck Muche) | Link | zoner, arsenal de projectiles, grappin | flèche = brochette lancée ; boomerang = barquette de frites ; bombe = cocotte-minute ; grappin = chaîne du passe-plat ; épée = louche |
 | Le chef de La Mijote | Ganondorf | poids lourd, gros dégâts, mobilité faible | coups de cocotte et de poing ; warlock punch = coup de cocotte en fonte |
-| Le Zombie (tigre zombie) | Peach | flotteur, contrôle au sol | float = lévitation de mort-vivant ; navets = bouts de corps arrachés au sol ; toad = nuée de mouches ; parasol = plafonnier arraché |
+| Sylvain Durif | Peach | flotteur, contrôle au sol | float = lévitation cosmique ; navets = carottes bio arrachées au sol (tirages rares : cristal, pierre de lune) ; toad = halo cosmique qui contre ; parasol = cape blanche ouverte ; peach bomber = plongeon du Grand Monarque |
 | Le chef du Bistrot Trèfle | Marth | épéiste, contrôle de l'espace, tipper | lame = grand couteau de chef (tipper à la pointe) ; counter = parade à la planche ; shieldbreaker = coup de couteau chargé ; dolphin slash = taillade montante |
 | Macron | Captain Falcon | rapide, punitions lourdes, gros combos | neutral-B = **Macron Punch** (charge, cri « En marche ! ») ; down-B = glissade en costume ; side-B = uppercut « Jupiter » ; up-B = saisie qui grimpe |
 
@@ -104,7 +104,7 @@ Chaque stage a 6 points d'apparition et 6 positions de respawn. Les tracés rest
 
 - three.js, **filaire dans le style du Palantir**, tokens `--ag-*`. Le jeu est strictement 2D ; la caméra 3D suit les deux persos et zoome selon leur écart, comme Melee.
 - **Le Tigre et Macron utilisent les modèles du site** (demande de l'utilisateur) : `public/tigre/tigre.glb` en tigre bipède, sur le modèle des bots du Battle Royale (`lib/fps/bot-tigre-anim.ts`, `lib/tigre3d/`), et `public/macron/macron.glb` (squelette de `lib/macron3d/os.ts`, IK de `pose.ts`). Chaque coup = poses clés sur les os du GLB, calées sur les frames d'activité ; chargement par `chargerModele` / cache partagé comme l'arène, jamais `libererModele`.
-- Les quatre autres (Elsa, chefs de La Mijote et du Trèfle, Zombie) : modèles filaires low-poly construits dans le code (Elsa peut partir de `lib/fps/vendeuses.ts` / `rendu-vendeuses.ts`), squelette simple et poses clés par coup.
+- Les quatre autres (Elsa, chefs de La Mijote et du Trèfle, Sylvain Durif : cheveux et barbe longs, tenue blanche) : modèles filaires low-poly construits dans le code (Elsa peut partir de `lib/fps/vendeuses.ts` / `rendu-vendeuses.ts`), squelette simple et poses clés par coup.
 - **Animations très fluides** (demande de l'utilisateur) : rendu interpolé entre deux frames logiques à la fréquence de l'écran ; poses clés mélangées (fondus entre actions, courbes d'accélération) ; **cinématique inverse** partout où elle aide : pieds plantés au sol et sur les plateformes, mains sur l'arme (louche, couteau, cocotte), regard vers l'adversaire, et membre qui frappe guidé vers la position de la hitbox active (le visuel colle exactement aux hitboxes) ; secondaires à ressort (queue et oreilles du tigre, tablier, cravate) avec `lib/tigre3d/ressorts.ts`. L'animation ne pilote jamais la logique : elle lit l'état du moteur.
 - Option d'entraînement : afficher hitboxes et hurtboxes.
 - Effets : flash de hitlag, éjection, étoile de blast zone, shield en bulle filaire.
