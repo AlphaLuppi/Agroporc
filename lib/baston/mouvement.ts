@@ -14,6 +14,7 @@ import type { Stage } from "./stages";
 import { AU_SOL_ACTIONNABLE, EN_AIR_ACTIONNABLE, changerAction, ecbDe, persoDe, type EtatPerso } from "./perso";
 import { lagAtterrissageCoup } from "./attaques";
 import { atterrirEnTumble, toucherParoi } from "./tech";
+import { ATTERRISSAGE_SPECIAL, CONTINUE_AU_SOL, FLOTTE_MAX } from "./speciaux/regles";
 
 /** Seuils et réglages du mouvement (valeurs de Melee reprises par P+ ; `estimé` = non publié, cf. MANQUES.md). */
 export const MOUV = {
@@ -36,6 +37,8 @@ export const MOUV = {
 
 export interface Lecture {
   sx: number; sy: number; cx: number; cy: number;
+  /** stick horizontal de la frame précédente (turnaround B) */
+  sxPrec: number;
   smashX: boolean; smashY: boolean;
   cSmashX: boolean; cSmashY: boolean;
   saut: boolean; sautTenu: boolean;
@@ -70,7 +73,7 @@ const gachette = (e: EntreeFrame): number => Math.max(e.l, e.r);
 export function lire(e: EtatPerso, en: EntreeFrame, prec: EntreeFrame): Lecture {
   const sx = normaliserStick(en.sx), sy = normaliserStick(en.sy), cx = normaliserStick(en.cx), cy = normaliserStick(en.cy);
   const l: Lecture = {
-    sx, sy, cx, cy,
+    sx, sy, cx, cy, sxPrec: normaliserStick(prec.sx),
     smashX: smash(sx, prec.sx, e.sxN), smashY: smash(sy, prec.sy, e.syN),
     cSmashX: smash(cx, prec.cx, e.cxN), cSmashY: smash(cy, prec.cy, e.cyN),
     saut: appuye(en, prec, BOUTON.X) || appuye(en, prec, BOUTON.Y),
@@ -113,6 +116,12 @@ export function demarrerAirdodge(e: EtatPerso, l: Lecture, ev: EvenementPerso[])
 export function deciderMouvement(e: EtatPerso, l: Lecture, stage: Stage, ev: EvenementPerso[]): boolean {
   const p = persoDe(e), A = p.attributs;
   const a = e.action;
+  // reverse aerial rush : sauter pendant le demi-tour de la course part de dos, l'élan vers l'avant
+  if (a === "demiTour" && l.saut) {
+    e.dir = -e.dir as 1 | -1;
+    demarrerSaut(e, l);
+    return true;
+  }
   if (AU_SOL_ACTIONNABLE.has(a)) {
     if (l.saut) { demarrerSaut(e, l); return true; }
     const s = e.sol >= 0 ? stage.sols[e.sol] : null;
@@ -209,6 +218,7 @@ export function atterrir(e: EtatPerso, solIndex: number, ev: EvenementPerso[], s
   const a = e.action;
   e.auSol = true; e.sol = solIndex; e.vy = 0; e.kby = 0; e.fastFall = false;
   e.sautsAir = A.sautsAir; e.speciauxAir = 0; e.prisesRebord = 0; e.traverser = 0;
+  e.flotte = FLOTTE_MAX; e.enFlotte = false; e.capeChute = 0;
   // l'invincibilité du rebord ne survit pas à l'atterrissage (ledge dash sans intangibilité résiduelle, plan tâche 7)
   e.intangible = 0;
   if (a === "tumble") {
@@ -223,6 +233,15 @@ export function atterrir(e: EtatPerso, solIndex: number, ev: EvenementPerso[], s
     changerAction(e, "wavedash");
     e.lag = A.wavedashLag;
     ev.push({ t: "wavedash", port: e.port });
+    return;
+  }
+  const sp = a === "coup" ? persoDe(e).coups[e.coup.split(":")[0] as "jab1"]?.special : undefined;
+  if (a === "coup" && sp && CONTINUE_AU_SOL.has(sp)) { e.vy = 0; return; }
+  if (a === "coup" && sp && ATTERRISSAGE_SPECIAL[sp] !== undefined) {
+    e.coup = "";
+    changerAction(e, "atterrissageSpecial");
+    e.lag = ATTERRISSAGE_SPECIAL[sp]; e.vx = 0;
+    ev.push({ t: "atterrissage", port: e.port });
     return;
   }
   if (a === "coup") {
@@ -243,7 +262,25 @@ export function atterrir(e: EtatPerso, solIndex: number, ev: EvenementPerso[], s
 }
 
 /** Physique de la frame : vitesses propres, gravité, collisions, atterrissage, sortie du sol. */
-export function integrer(e: EtatPerso, l: Lecture, stage: Stage, ev: EvenementPerso[]): void {
+/**
+ * Lévitation de la base Peach : saut tenu en descendant, hauteur figée jusqu'à 150 frames, une fois par saut (relâcher y met fin).
+ * Rend vrai si le perso lévite cette frame.
+ */
+function flotter(e: EtatPerso, l: Lecture): boolean {
+  if (persoDe(e).base !== "Peach") return false;
+  const peut = e.action === "chute" || e.action === "saut" || (e.action === "coup" && ["nair", "fair", "bair", "uair", "dair"].includes(e.coup));
+  if (peut && l.sautTenu && e.flotte > 0 && (e.enFlotte || e.vy <= 0)) {
+    e.enFlotte = true; e.flotte--; e.vy = 0; e.fastFall = false;
+    return true;
+  }
+  if (e.enFlotte) { e.enFlotte = false; e.flotte = 0; }
+  return false;
+}
+
+/**
+ * Physique de la frame. `dirige` : un spécial a fixé les vitesses (ni friction, ni dérive, ni gravité).
+ */
+export function integrer(e: EtatPerso, l: Lecture, stage: Stage, ev: EvenementPerso[], dirige = false): void {
   const p = persoDe(e), A = p.attributs;
   if (e.traverser > 0) e.traverser--;
 
@@ -260,7 +297,7 @@ export function integrer(e: EtatPerso, l: Lecture, stage: Stage, ev: EvenementPe
 
   if (e.auSol && e.kby > 0) { e.auSol = false; e.sol = -1; }
   if (e.auSol) {
-    switch (e.action) {
+    if (!dirige) switch (e.action) {
       case "marche": {
         const cible = e.dir * A.vitesseMarcheMax * Math.abs(l.sx);
         if (e.fa === 0 && Math.abs(e.vx) < A.vitesseMarcheInit) e.vx = e.dir * A.vitesseMarcheInit * Math.abs(l.sx);
@@ -300,7 +337,8 @@ export function integrer(e: EtatPerso, l: Lecture, stage: Stage, ev: EvenementPe
       ev.push({ t: "quitteSol", port: e.port });
     } else e.sol = stage.sols.indexOf(ici);
   } else {
-    if (EN_AIR_ACTIONNABLE.has(e.action) || e.action === "chuteSpeciale" || e.action === "coup") {
+    const leve = !dirige && flotter(e, l);
+    if (!dirige && !leve && (EN_AIR_ACTIONNABLE.has(e.action) || e.action === "chuteSpeciale" || e.action === "coup")) {
       deriveAir(e, e.action === "chuteSpeciale" ? l.sx * 0.6 : l.sx);
       if (EN_AIR_ACTIONNABLE.has(e.action) || e.action === "coup") {
         if (l.smashY && l.sy < 0 && e.vy <= 0 && !e.fastFall) { e.fastFall = true; ev.push({ t: "fastFall", port: e.port }); }
@@ -318,12 +356,13 @@ export function integrer(e: EtatPerso, l: Lecture, stage: Stage, ev: EvenementPe
       return;
     }
     // gravité
-    if (e.action === "airdodge") {
+    if (dirige || leve) { if (leve) deriveAir(e, l.sx); }
+    else if (e.action === "airdodge") {
       e.vx *= MOUV.airdodgeDecroissance;
       if (e.fa < MOUV.airdodgeGravite) e.vy *= MOUV.airdodgeDecroissance;
       else e.vy = Math.max(e.vy - A.gravite, -A.chuteMax);
     } else if (e.fastFall) e.vy = -A.chuteRapide;
-    else e.vy = Math.max(e.vy - A.gravite, -A.chuteMax);
+    else e.vy = Math.max(e.vy - A.gravite, -(e.action === "chuteSpeciale" && e.capeChute > 0 ? e.capeChute : A.chuteMax));
   }
 }
 

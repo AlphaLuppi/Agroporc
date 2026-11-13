@@ -8,6 +8,7 @@ import { coupDe, estIntangible, lancerCoup } from "./attaques";
 import type { EvenementPerso, Lecture } from "./mouvement";
 import { changerAction, persoDe, type EtatPerso } from "./perso";
 import { hurtboxesMonde, memeEquipe, type ReglesCombat } from "./combat";
+import { tientParSpecial } from "./speciaux";
 import type { IdCoup } from "./persos/types";
 
 export const PRISES = {
@@ -26,7 +27,7 @@ const GRABS = new Set(["grab", "dashGrab"]);
 
 /** Boîte de prise active (cercle) du perso, ou null. */
 export function boitePrise(e: EtatPerso): { x: number; y: number; r: number } | null {
-  if (e.action !== "coup" || !GRABS.has(e.coup)) return null;
+  if (e.action !== "coup" || !GRABS.has(e.coup) || !e.auSol) return null;
   const c = coupDe(e);
   if (!c?.prise || e.gele) return null;
   const f = e.fa; // lue après le pas du perso
@@ -172,7 +173,7 @@ export function resoudrePrises(persos: readonly EtatPerso[], ev: readonly Evenem
   for (const a of persos) {
     if (a.tient < 0) continue;
     const v = par.get(a.tient);
-    const preneurOk = a.action === "prise" || (a.action === "coup" && (a.coup === "pummel" || /throw$/.test(a.coup)));
+    const preneurOk = a.action === "prise" || (a.action === "coup" && (a.coup === "pummel" || /throw$/.test(a.coup))) || tientParSpecial(a);
     if (!v || v.tenuPar !== a.port || v.action !== "tenu" || !preneurOk) {
       relacher(preneurOk ? a : undefined, v && v.tenuPar === a.port && v.action === "tenu" ? v : undefined);
       a.tient = -1;

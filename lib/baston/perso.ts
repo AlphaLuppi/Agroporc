@@ -6,6 +6,7 @@ import type { Vec2 } from "./contrat";
 import type { Ecb } from "./collision";
 import type { IdPerso, Perso } from "./persos/types";
 import { PERSOS } from "./persos";
+import { FLOTTE_MAX } from "./speciaux/regles";
 
 /** Actions du moteur (machine d'actions). Les coups ont l'action "coup" et leur identifiant dans `coup`. */
 export type Action =
@@ -91,6 +92,13 @@ export interface EtatPerso {
   // spéciaux : état libre du spécial en cours (frames, compteur), et usage en l'air (side-B, up-B une fois)
   sp1: number; sp2: number;
   speciauxAir: number;
+  /** B-reverse déjà fait pendant ce spécial */
+  bRev: boolean;
+  /** lévitation (Durif) : frames restantes pour ce saut, et lévitation en cours */
+  flotte: number;
+  enFlotte: boolean;
+  /** chute spéciale ralentie (cape ouverte) : vitesse de chute maximale, 0 sinon */
+  capeChute: number;
 }
 
 /** ECB d'un perso (boîte centrée, des pieds jusqu'à la hauteur). */
@@ -108,7 +116,7 @@ export function creerEtatPerso(p: Perso, port: number, pos: Vec2, dir: 1 | -1, e
     shield: 60, shieldDebut: 0, shieldStun: 0,
     tient: -1, tenuPar: -1, mash: 0, techTampon: 0, techVerrou: 0,
     rebord: -1, prisesRebord: 0, rebordDelai: 0, objet: -1, dernierAgresseur: -1,
-    sp1: 0, sp2: 0, speciauxAir: 0,
+    sp1: 0, sp2: 0, speciauxAir: 0, bRev: false, flotte: FLOTTE_MAX, enFlotte: false, capeChute: 0,
   };
 }
 

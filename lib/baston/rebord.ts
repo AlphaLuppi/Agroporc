@@ -5,7 +5,7 @@
  * l'invincibilité de la prise court pendant la chute). Options lentes à partir de 100 % (tableur P+ 3.2, « Ledge Options »). Pur.
  */
 import { rebordProche } from "./collision";
-import { lancerCoup } from "./attaques";
+import { coupDe, lancerCoup } from "./attaques";
 import type { EvenementPerso, Lecture } from "./mouvement";
 import { changerAction, persoDe, type Action, type EtatPerso } from "./perso";
 import type { BasePerso, Perso } from "./persos/types";
@@ -24,6 +24,9 @@ export const REBORD = {
   distanceReleve: 4,
   /** distance de la roulade du rebord (u, estimé) */
   distanceRoulade: 32,
+  /** portée du grappin d'Elsa au-delà de la demi-largeur, et hauteur sous le rebord (u, estimés) */
+  tether: 40,
+  tetherHauteur: 30,
 } as const;
 
 /**
@@ -72,7 +75,15 @@ function suspendre(e: EtatPerso, stage: Stage, i: number): void {
 
 /** Peut-il saisir un rebord à cette frame ? Rend l'index du rebord ou −1. */
 function rebordSaisissable(e: EtatPerso, stage: Stage): number {
-  if (e.auSol || e.hitlag > 0 || e.rebordDelai > 0 || e.vy + e.kby > 0) return -1;
+  if (e.auSol || e.hitlag > 0 || e.rebordDelai > 0) return -1;
+  const A0 = persoDe(e).attributs;
+  // grappin (chaîne du passe-plat) : tether au rebord pendant les frames de prise, même en montant
+  const c = e.action === "coup" ? coupDe(e) : undefined;
+  if (c?.special === "grappin" && c.prise && e.fa >= c.prise[0] && e.fa <= c.prise[1]) {
+    const rb = rebordProche({ x: e.x, y: e.y }, e.dir, stage, A0.largeurEcb / 2 + REBORD.tether, REBORD.tetherHauteur);
+    return rb ? stage.rebords.indexOf(rb) : -1;
+  }
+  if (e.vy + e.kby > 0) return -1;
   const upB = e.action === "coup" && COUPS_SAISIE.has(e.coup);
   if (!PEUT_SAISIR.has(e.action) && !upB) return -1;
   if (e.action === "tumble" && e.hitstun > 0) return -1;

@@ -6,16 +6,38 @@ import { multiplicateurCharge } from "./formules";
 import type { Lecture } from "./mouvement";
 import { AU_SOL_ACTIONNABLE, EN_AIR_ACTIONNABLE, changerAction, persoDe, type EtatPerso } from "./perso";
 import { AERIENS, type Coup, type Hitbox, type IdCoup } from "./persos/types";
+import { B_REVERSE, CHARGE_SPECIALE, DETECTION } from "./speciaux/regles";
 
 /** frames d'un rebond après un clank (estimé) */
 export const REBOND_FRAMES = 15;
 
 const signe = (v: number): -1 | 0 | 1 => (v > 0 ? 1 : v < 0 ? -1 : 0);
 
-export const coupDe = (e: EtatPerso): Coup | undefined =>
-  e.coup ? (persoDe(e).coups as Record<string, Coup | undefined>)[e.coup] : undefined;
+/**
+ * Coup en cours. `e.coup` vaut l'identifiant du coup, ou `base:suite` pour un coup enchaîné d'un spécial (`sideB:S2Hi`) et
+ * `base:riposte` pour la riposte d'une parade.
+ */
+export function coupDe(e: EtatPerso): Coup | undefined {
+  if (!e.coup) return undefined;
+  const i = e.coup.indexOf(":");
+  const c = (persoDe(e).coups as Record<string, Coup | undefined>)[i < 0 ? e.coup : e.coup.slice(0, i)];
+  if (i < 0 || !c) return c;
+  const suite = e.coup.slice(i + 1);
+  return suite === "riposte" ? c.contre?.riposte : c.suites?.[suite];
+}
+
+/** Identifiant du coup de base (sans la suite). */
+export const coupBase = (id: string): string => (id.includes(":") ? id.slice(0, id.indexOf(":")) : id);
 
 export const estAerien = (id: string): boolean => (AERIENS as readonly string[]).includes(id);
+
+/** Passe à une suite du même coup (enchaînement, riposte) : nouvelle instance, frames repartent de zéro. */
+export function enchainerCoup(e: EtatPerso, id: string): void {
+  changerAction(e, "coup");
+  e.coup = id;
+  e.instance++;
+  e.touches = "";
+}
 
 /** Lance un coup : action "coup", nouvelle instance (les touches repartent de zéro). */
 export function lancerCoup(e: EtatPerso, id: IdCoup, dir?: 1 | -1): void {
@@ -25,7 +47,7 @@ export function lancerCoup(e: EtatPerso, id: IdCoup, dir?: 1 | -1): void {
   e.charge = 0;
   e.instance++;
   e.touches = "";
-  e.sp1 = 0; e.sp2 = 0;
+  e.sp1 = 0; e.sp2 = 0; e.bRev = false;
 }
 
 /** Le coup en cours est-il interruptible (IASA atteint) ? */
@@ -42,6 +64,16 @@ function special(l: Lecture, air: boolean): { id: IdCoup; dir?: 1 | -1 } {
   if (ay > ax && l.sy < 0) return { id: ("downB" + suffixe) as IdCoup };
   if (ax > 0) return { id: ("sideB" + suffixe) as IdCoup, dir: signe(l.sx) as 1 | -1 };
   return { id: ("neutralB" + suffixe) as IdCoup };
+}
+
+/** Lance un spécial ; neutre et bas : se retourne si le stick est vers l'arrière (turnaround B, base du wavebounce). */
+function lancerSpecial(e: EtatPerso, l: Lecture, air: boolean): void {
+  const s = special(l, air);
+  const vx = e.vx;
+  lancerCoup(e, s.id, s.dir);
+  e.vx = vx;
+  // turnaround B : stick vers l'arrière à la frame précédente, revenu au neutre à l'appui
+  if (B_REVERSE.has(s.id) && (signe(l.sx) === -e.dir || (l.sx === 0 && signe(l.sxPrec) === -e.dir))) e.dir = -e.dir as 1 | -1;
 }
 
 /** Aérien selon une direction (stick ou C-stick) et l'orientation. */
@@ -76,8 +108,7 @@ export function deciderAttaque(e: EtatPerso, l: Lecture): boolean {
     // up smash depuis le jump squat (C-stick haut ou A + haut écrasé)
     const cSmash = l.cSmashX || l.cSmashY;
     if (l.b && a !== "jumpSquat") {
-      const s = special(l, false);
-      lancerCoup(e, s.id, s.dir);
+      lancerSpecial(e, l, false);
       return true;
     }
     if (cSmash && e.auSol) {
@@ -110,8 +141,12 @@ export function deciderAttaque(e: EtatPerso, l: Lecture): boolean {
 
   if (airActionnable) {
     if (l.b) {
-      const s = special(l, true);
-      lancerCoup(e, s.id, s.dir);
+      lancerSpecial(e, l, true);
+      return true;
+    }
+    // grappin (chaîne du passe-plat) : Z en l'air
+    if (l.z && p.coups.grab.special === "grappin") {
+      lancerCoup(e, "grab");
       return true;
     }
     if (l.cSmashX || l.cSmashY) {
@@ -171,6 +206,10 @@ export interface HitboxMonde {
   x: number; y: number;
   /** multiplicateur de dégâts (charge) */
   mult: number;
+  /** dégâts en plus au shield (coup chargé) */
+  bonusShield?: number;
+  /** hitbox de détection d'une prise spéciale : elle saisit au lieu de frapper */
+  detection?: boolean;
 }
 
 /**
@@ -181,9 +220,22 @@ export function hitboxesActives(e: EtatPerso): HitboxMonde[] {
   const c = coupDe(e);
   if (!c) return [];
   const f = e.fa;
-  const mult = c.charge !== undefined ? multiplicateurCharge(e.charge) : 1;
+  let mult = c.charge !== undefined ? multiplicateurCharge(e.charge) : 1;
+  let bonusShield = 0;
+  const cs = c.special ? CHARGE_SPECIALE[c.special] : undefined;
+  if (cs) { const k = Math.min(1, e.charge / cs.max); mult = 1 + cs.degats * k; bonusShield = cs.shield * k; }
+  const det = c.special && !e.coup.includes(":") ? DETECTION[c.special] : undefined;
+  const enDetection = !!det && e.sp2 === 0 && f >= det.debut && f <= det.fin;
   const out: HitboxMonde[] = [];
-  for (const h of c.hitboxes) if (f >= h.debut && f <= h.fin) out.push({ port: e.port, h, x: e.x + h.x * e.dir, y: e.y + h.y, mult });
+  if (enDetection && det.synth) {
+    const s = det.synth;
+    const h: Hitbox = { id: 0, debut: det.debut, fin: det.fin, os: "mainD", x: s.x, y: s.y, rayon: s.rayon, degats: 0, angle: 361, bkb: 0, kbg: 0, wdsk: 0, effet: "normal", sansClank: true };
+    return [{ port: e.port, h, x: e.x + s.x * e.dir, y: e.y + s.y, mult: 1, detection: true }];
+  }
+  for (const h of c.hitboxes) {
+    if (f < h.debut || f > h.fin) continue;
+    out.push({ port: e.port, h, x: e.x + h.x * e.dir, y: e.y + h.y, mult, bonusShield, detection: enDetection || undefined });
+  }
   return out;
 }
 
