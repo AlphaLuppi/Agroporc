@@ -1,0 +1,341 @@
+/**
+ * Mouvement au sol et en l'air (Melee / P+) : marche, dash, dash dance, course, demi-tour, freinage, pivot, accroupi, jump squat,
+ * short hop / full hop, double saut, fast-fall, dérive aérienne, airdodge, wavedash / waveland, traversée des plateformes.
+ * Formules réécrites à partir de SmashWiki et des documentations communautaires. Pur, déterministe.
+ *
+ * Découpage : `lire` (entrées de la frame → Lecture, met à jour les compteurs de smash), `deciderMouvement` (changements d'action
+ * depuis les états qui ont la main), `integrer` (physique, collisions, atterrissage). `pasMouvement` enchaîne les trois.
+ */
+import { BOUTON, FRAMES_SMASH, SEUIL_GACHETTE, SEUIL_SMASH, STICK_MAX, ZONE_MORTE, type EntreeFrame } from "./contrat";
+import { appuye, normaliserStick, tenu } from "./entree";
+import { resoudreEcb, solSous } from "./collision";
+import { DECROISSANCE_KB } from "./formules";
+import type { Stage } from "./stages";
+import { AU_SOL_ACTIONNABLE, EN_AIR_ACTIONNABLE, changerAction, ecbDe, persoDe, type EtatPerso } from "./perso";
+
+/** Seuils et réglages du mouvement (valeurs de Melee reprises par P+ ; `estimé` = non publié, cf. MANQUES.md). */
+export const MOUV = {
+  /** stick bas pour s'accroupir (Melee : −0,6875) */
+  seuilAccroupi: 0.6875,
+  /** stick pour courir à la fin du dash */
+  seuilCourse: 0.625,
+  /** vitesse d'un airdodge (u/frame) et décroissance par frame */
+  airdodgeVitesse: 3.1,
+  airdodgeDecroissance: 0.9,
+  /** frame à partir de laquelle la gravité reprend pendant l'airdodge (estimé) */
+  airdodgeGravite: 30,
+  /** frames de traversée d'une plateforme après un smash bas */
+  traversee: 4,
+  /** frames de freinage d'une course (estimé) */
+  freinage: 15,
+  /** landing lag d'une chute spéciale par défaut (estimé ; un spécial peut fixer le sien dans `lag`) */
+  atterrissageSpecial: 30,
+} as const;
+
+export interface Lecture {
+  sx: number; sy: number; cx: number; cy: number;
+  smashX: boolean; smashY: boolean;
+  cSmashX: boolean; cSmashY: boolean;
+  saut: boolean; sautTenu: boolean;
+  /** shield : appui numérique (L/R) ou gâchette qui franchit le seuil ; valeur analogique 0..1 */
+  shield: boolean; shieldTenu: boolean; shieldNumerique: boolean; analogique: number;
+  a: boolean; aTenu: boolean; b: boolean; bTenu: boolean; z: boolean;
+  croix: number;
+}
+
+export type TypeEvenementPerso =
+  | "saut" | "doubleSaut" | "atterrissage" | "wavedash" | "airdodge" | "quitteSol" | "fastFall" | "traverser" | "dash" | "demiTour";
+export interface EvenementPerso { t: TypeEvenementPerso; port: number }
+
+const signe = (v: number): -1 | 0 | 1 => (v > 0 ? 1 : v < 0 ? -1 : 0);
+const vers = (v: number, cible: number, pas: number): number => (v < cible ? Math.min(cible, v + pas) : Math.max(cible, v - pas));
+
+function smash(cur: number, precBrut: number, compteur: number): boolean {
+  if (Math.abs(cur) < SEUIL_SMASH) return false;
+  const p = precBrut / STICK_MAX;
+  if (Math.abs(p) >= ZONE_MORTE && Math.sign(p) !== Math.sign(cur)) return true;
+  return compteur < FRAMES_SMASH;
+}
+
+const gachette = (e: EntreeFrame): number => Math.max(e.l, e.r);
+
+/** Lit l'entrée de la frame (une seule fois par frame : met à jour les compteurs de smash du perso). */
+export function lire(e: EtatPerso, en: EntreeFrame, prec: EntreeFrame): Lecture {
+  const sx = normaliserStick(en.sx), sy = normaliserStick(en.sy), cx = normaliserStick(en.cx), cy = normaliserStick(en.cy);
+  const l: Lecture = {
+    sx, sy, cx, cy,
+    smashX: smash(sx, prec.sx, e.sxN), smashY: smash(sy, prec.sy, e.syN),
+    cSmashX: smash(cx, prec.cx, e.cxN), cSmashY: smash(cy, prec.cy, e.cyN),
+    saut: appuye(en, prec, BOUTON.X) || appuye(en, prec, BOUTON.Y),
+    sautTenu: tenu(en, BOUTON.X) || tenu(en, BOUTON.Y),
+    shieldNumerique: appuye(en, prec, BOUTON.L) || appuye(en, prec, BOUTON.R),
+    shield: appuye(en, prec, BOUTON.L) || appuye(en, prec, BOUTON.R) || (gachette(en) >= SEUIL_GACHETTE && gachette(prec) < SEUIL_GACHETTE),
+    shieldTenu: tenu(en, BOUTON.L) || tenu(en, BOUTON.R) || gachette(en) >= SEUIL_GACHETTE,
+    analogique: tenu(en, BOUTON.L) || tenu(en, BOUTON.R) ? 1 : Math.min(1, gachette(en) / 140),
+    a: appuye(en, prec, BOUTON.A), aTenu: tenu(en, BOUTON.A),
+    b: appuye(en, prec, BOUTON.B), bTenu: tenu(en, BOUTON.B),
+    z: appuye(en, prec, BOUTON.Z),
+    croix: en.b & (BOUTON.HAUT | BOUTON.BAS | BOUTON.GAUCHE | BOUTON.DROITE),
+  };
+  // tap jump : stick écrasé vers le haut
+  if (l.smashY && sy > 0) l.saut = true;
+  e.sxN = sx === 0 ? 0 : e.sxN + 1;
+  e.syN = sy === 0 ? 0 : e.syN + 1;
+  e.cxN = cx === 0 ? 0 : e.cxN + 1;
+  e.cyN = cy === 0 ? 0 : e.cyN + 1;
+  return l;
+}
+
+/** Démarre un jump squat (depuis le sol). */
+export function demarrerSaut(e: EtatPerso, l: Lecture): void {
+  changerAction(e, "jumpSquat");
+  e.sautTenu = l.sautTenu || l.sy > 0;
+}
+
+/** Démarre un airdodge (direction du stick, neutre = sur place). */
+export function demarrerAirdodge(e: EtatPerso, l: Lecture, ev: EvenementPerso[]): void {
+  changerAction(e, "airdodge");
+  e.fastFall = false;
+  const n = Math.hypot(l.sx, l.sy);
+  if (n === 0) { e.vx = 0; e.vy = 0; }
+  else { e.vx = (l.sx / n) * MOUV.airdodgeVitesse; e.vy = (l.sy / n) * MOUV.airdodgeVitesse; }
+  ev.push({ t: "airdodge", port: e.port });
+}
+
+/** Changements d'action pilotés par les entrées (états qui ont la main seulement). Rend vrai si l'action a changé. */
+export function deciderMouvement(e: EtatPerso, l: Lecture, stage: Stage, ev: EvenementPerso[]): boolean {
+  const p = persoDe(e), A = p.attributs;
+  const a = e.action;
+  if (AU_SOL_ACTIONNABLE.has(a)) {
+    if (l.saut) { demarrerSaut(e, l); return true; }
+    const s = e.sol >= 0 ? stage.sols[e.sol] : null;
+    if (s?.traversable && l.smashY && l.sy <= -MOUV.seuilAccroupi) {
+      e.auSol = false; e.sol = -1; e.traverser = MOUV.traversee;
+      changerAction(e, "chute");
+      ev.push({ t: "traverser", port: e.port });
+      return true;
+    }
+    if (a === "dash") {
+      if (l.smashX && signe(l.sx) === -e.dir) { // dash dance
+        e.dir = -e.dir as 1 | -1;
+        changerAction(e, "dash");
+        e.vx = e.dir * A.vitesseInitDash;
+        ev.push({ t: "dash", port: e.port });
+        return true;
+      }
+      if (e.fa === 1 && l.sx === 0 && e.sp2 === 1) { changerAction(e, "pivot"); return true; }
+      if (l.sx === 0 && e.fa > 0) { changerAction(e, "attente"); return true; }
+      return false;
+    }
+    if (a === "course") {
+      if (l.sy <= -MOUV.seuilAccroupi) { changerAction(e, "accroupi"); return true; }
+      if (signe(l.sx) === -e.dir && Math.abs(l.sx) >= MOUV.seuilCourse) { changerAction(e, "demiTour"); ev.push({ t: "demiTour", port: e.port }); return true; }
+      if (l.sx === 0) { changerAction(e, "freinage"); return true; }
+      return false;
+    }
+    if (l.smashX && a !== "freinage") {
+      const nouveau = signe(l.sx) as 1 | -1;
+      e.sp2 = nouveau !== e.dir ? 1 : 0;
+      e.dir = nouveau;
+      changerAction(e, "dash");
+      e.vx = e.dir * A.vitesseInitDash;
+      ev.push({ t: "dash", port: e.port });
+      return true;
+    }
+    if (l.sy <= -MOUV.seuilAccroupi) { if (a !== "accroupi") { changerAction(e, "accroupi"); return true; } return false; }
+    if (a === "freinage") return false;
+    if (l.sx !== 0) {
+      if (a !== "marche") { changerAction(e, "marche"); e.dir = signe(l.sx) as 1 | -1; return true; }
+      e.dir = signe(l.sx) as 1 | -1;
+      return false;
+    }
+    if (a !== "attente" && a !== "pivot") { changerAction(e, "attente"); return true; }
+    return false;
+  }
+  if (a === "jumpSquat") {
+    if (!l.sautTenu && l.sy <= 0) e.sautTenu = false;
+    if (l.shieldNumerique || l.shield) e.sp1 = 1; // airdodge en tampon (wavedash)
+    return false;
+  }
+  if (EN_AIR_ACTIONNABLE.has(a)) {
+    if (l.saut && e.sautsAir > 0) {
+      e.sautsAir--;
+      e.vy = A.vitesseDoubleSaut;
+      e.vx = l.sx * A.vitesseSautH0 * A.multDoubleSautH;
+      e.fastFall = false;
+      changerAction(e, "saut");
+      ev.push({ t: "doubleSaut", port: e.port });
+      return true;
+    }
+    if (l.shieldNumerique || l.shield) { demarrerAirdodge(e, l, ev); return true; }
+  }
+  return false;
+}
+
+function frictionSol(e: EtatPerso, f: number): void {
+  e.vx = vers(e.vx, 0, f);
+}
+
+/** Dérive aérienne de Melee : accélération vers la vitesse visée par le stick, friction sinon. */
+function deriveAir(e: EtatPerso, sx: number): void {
+  const A = persoDe(e).attributs;
+  if (sx !== 0) {
+    const cible = sx * A.vitesseAirMax;
+    const acc = sx * A.mobiliteAir + signe(sx) * A.mobiliteAirB;
+    if ((cible > 0 && e.vx < cible) || (cible < 0 && e.vx > cible)) e.vx = cible > 0 ? Math.min(cible, e.vx + acc) : Math.max(cible, e.vx + acc);
+    else e.vx = vers(e.vx, cible, A.frictionAir);
+  } else e.vx = vers(e.vx, 0, A.frictionAir);
+}
+
+/** Décroissance de la vitesse de knockback le long de sa direction. */
+export function decroitreKb(e: EtatPerso): void {
+  const n = Math.hypot(e.kbx, e.kby);
+  if (n === 0) return;
+  const m = Math.max(0, n - DECROISSANCE_KB);
+  e.kbx = (e.kbx / n) * m;
+  e.kby = (e.kby / n) * m;
+}
+
+/** Atterrit : choix de l'action d'atterrissage selon l'action en l'air. */
+export function atterrir(e: EtatPerso, solIndex: number, ev: EvenementPerso[]): void {
+  const A = persoDe(e).attributs;
+  const a = e.action;
+  e.auSol = true; e.sol = solIndex; e.vy = 0; e.kby = 0; e.fastFall = false;
+  e.sautsAir = A.sautsAir; e.speciauxAir = 0; e.prisesRebord = 0; e.traverser = 0;
+  if (a === "airdodge") {
+    e.vy = 0;
+    changerAction(e, "wavedash");
+    e.lag = A.wavedashLag;
+    ev.push({ t: "wavedash", port: e.port });
+    return;
+  }
+  if (a === "chuteSpeciale") {
+    const lag = e.lag > 0 ? e.lag : MOUV.atterrissageSpecial;
+    changerAction(e, "atterrissageSpecial");
+    e.lag = lag; e.vx = 0;
+  } else {
+    changerAction(e, "atterrissage");
+    e.lag = A.landingLagVide;
+  }
+  ev.push({ t: "atterrissage", port: e.port });
+}
+
+/** Physique de la frame : vitesses propres, gravité, collisions, atterrissage, sortie du sol. */
+export function integrer(e: EtatPerso, l: Lecture, stage: Stage, ev: EvenementPerso[]): void {
+  const p = persoDe(e), A = p.attributs;
+  if (e.traverser > 0) e.traverser--;
+
+  if (e.action === "jumpSquat" && e.fa >= A.jumpSquat) {
+    // décollage
+    e.auSol = false; e.sol = -1;
+    e.vy = e.sautTenu ? A.vitesseSaut0Long : A.vitesseSaut0Court;
+    const vx = e.vx * A.multElanSaut + l.sx * A.vitesseSautH0;
+    e.vx = Math.max(-A.vitesseSautHMax, Math.min(A.vitesseSautHMax, vx));
+    changerAction(e, "saut");
+    ev.push({ t: "saut", port: e.port });
+    if (e.sp1 === 1 || l.shieldNumerique || l.shield) { e.sp1 = 0; demarrerAirdodge(e, l, ev); }
+  }
+
+  if (e.auSol) {
+    switch (e.action) {
+      case "marche": {
+        const cible = e.dir * A.vitesseMarcheMax * Math.abs(l.sx);
+        if (e.fa === 0 && Math.abs(e.vx) < A.vitesseMarcheInit) e.vx = e.dir * A.vitesseMarcheInit * Math.abs(l.sx);
+        e.vx = Math.abs(e.vx) < Math.abs(cible) ? vers(e.vx, cible, A.accelMarche) : vers(e.vx, cible, A.friction);
+        break;
+      }
+      case "dash": case "course": {
+        if (e.action === "dash" && e.fa === 0) break;
+        const cible = e.dir * A.vitesseCourse * Math.max(Math.abs(l.sx), e.action === "dash" ? 1 : 0);
+        const acc = A.accelCourseA + A.accelCourseB * Math.abs(l.sx);
+        e.vx = Math.abs(e.vx) < Math.abs(cible) && signe(e.vx) !== -e.dir ? vers(e.vx, cible, acc) : vers(e.vx, cible, A.friction);
+        break;
+      }
+      case "demiTour":
+        frictionSol(e, A.friction * 2);
+        break;
+      default:
+        frictionSol(e, A.friction);
+    }
+    const dx = e.vx + e.kbx;
+    let nx = e.x + dx;
+    const sol = e.sol >= 0 ? stage.sols[e.sol] : solSous({ x: e.x, y: e.y }, stage, false);
+    // la marche s'arrête au bord (on vacille), tout le reste en tombe
+    if (sol && (e.action === "marche" || e.action === "attente" || e.action === "accroupi") && e.kbx === 0) {
+      if (nx > sol.x2) { nx = sol.x2; e.vx = 0; }
+      if (nx < sol.x1) { nx = sol.x1; e.vx = 0; }
+    }
+    e.x = nx;
+    decroitreKb(e);
+    const ici = solSous({ x: e.x, y: e.y }, stage, false);
+    if (!ici) {
+      e.auSol = false; e.sol = -1;
+      if (e.action !== "coup") changerAction(e, "chute");
+      ev.push({ t: "quitteSol", port: e.port });
+    } else e.sol = stage.sols.indexOf(ici);
+  } else {
+    if (EN_AIR_ACTIONNABLE.has(e.action) || e.action === "chuteSpeciale" || e.action === "coup") {
+      deriveAir(e, e.action === "chuteSpeciale" ? l.sx * 0.6 : l.sx);
+      if (EN_AIR_ACTIONNABLE.has(e.action) || e.action === "coup") {
+        if (l.smashY && l.sy < 0 && e.vy <= 0 && !e.fastFall) { e.fastFall = true; ev.push({ t: "fastFall", port: e.port }); }
+      }
+      if (e.fastFall) e.vy = -A.chuteRapide;
+    }
+    const ecb = ecbDe(p);
+    const r = resoudreEcb({ x: e.x, y: e.y }, { x: e.vx + e.kbx, y: e.vy + e.kby }, ecb, stage, e.traverser > 0);
+    e.x = r.pos.x; e.y = r.pos.y;
+    if (r.mur !== 0) { e.vx = 0; e.kbx = 0; }
+    if (r.plafond) { e.vy = Math.min(0, e.vy); e.kby = Math.min(0, e.kby); }
+    decroitreKb(e);
+    if (r.auSol && r.sol) {
+      atterrir(e, stage.sols.indexOf(r.sol), ev);
+      return;
+    }
+    // gravité
+    if (e.action === "airdodge") {
+      e.vx *= MOUV.airdodgeDecroissance;
+      if (e.fa < MOUV.airdodgeGravite) e.vy *= MOUV.airdodgeDecroissance;
+      else e.vy = Math.max(e.vy - A.gravite, -A.chuteMax);
+    } else if (e.fastFall) e.vy = -A.chuteRapide;
+    else e.vy = Math.max(e.vy - A.gravite, -A.chuteMax);
+  }
+}
+
+/** Fin de frame : avance la frame d'action puis termine les actions temporisées (atterrissage, wavedash, dash, demi-tour…). */
+export function avancerAction(e: EtatPerso): void {
+  const A = persoDe(e).attributs;
+  e.fa++;
+  switch (e.action) {
+    case "atterrissage": case "atterrissageSpecial": case "wavedash":
+      if (e.fa >= e.lag) { e.lag = 0; changerAction(e, "attente"); }
+      break;
+    case "dash":
+      if (e.fa >= A.dureeDash) changerAction(e, "course");
+      break;
+    case "demiTour":
+      if (e.fa >= A.framesDemiTour) { e.dir = -e.dir as 1 | -1; changerAction(e, "course"); }
+      break;
+    case "freinage":
+      if (e.fa >= MOUV.freinage) changerAction(e, "attente");
+      break;
+    case "pivot":
+      changerAction(e, "attente");
+      break;
+    case "airdodge":
+      if (e.fa >= A.airdodge.total) changerAction(e, "chuteSpeciale");
+      break;
+    case "saut":
+      if (e.vy < 0) e.action = "chute";
+      break;
+  }
+}
+
+/** Une frame de mouvement complète (sans coups). */
+export function pasMouvement(e: EtatPerso, en: EntreeFrame, prec: EntreeFrame, stage: Stage): EvenementPerso[] {
+  const ev: EvenementPerso[] = [];
+  const l = lire(e, en, prec);
+  deciderMouvement(e, l, stage, ev);
+  integrer(e, l, stage, ev);
+  avancerAction(e);
+  return ev;
+}
