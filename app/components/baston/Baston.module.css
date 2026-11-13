@@ -390,3 +390,4 @@
 @media (prefers-reduced-motion: reduce) { .lobby { animation: none; } }
 .modeBaston { position: absolute; z-index: 5; right: 24px; top: 16px; margin: 0; width: min(380px, calc(100vw - 48px)); }
 .modeBaston legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

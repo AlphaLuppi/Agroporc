@@ -67,11 +67,16 @@ export function creerRendu(canvas: HTMLCanvasElement, m: MondeBaston, reduit: bo
   const shields = new Map<number, THREE.LineSegments>();
   const geoAura = new THREE.RingGeometry(0.9, 1, 32);
   const auras = new Map<number, THREE.Mesh>();
+  // plateformes de réapparition (une par perso, visibles pendant qu'il y attend)
+  const geoPlateforme = new THREE.EdgesGeometry(new THREE.BoxGeometry(18, 1.2, 10));
+  const plateformes = new Map<number, THREE.LineSegments>();
   for (const e of m.persos) {
     const s = new THREE.LineSegments(new THREE.WireframeGeometry(geoBulle), new THREE.LineBasicMaterial({ color: couleurDe(m, e), transparent: true, opacity: 0.7 }));
     s.visible = false; jeu.add(s); shields.set(e.port, s);
     const a = new THREE.Mesh(geoAura, new THREE.MeshBasicMaterial({ color: 0xfff1b8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     a.visible = false; jeu.add(a); auras.set(e.port, a);
+    const pf = new THREE.LineSegments(geoPlateforme, new THREE.LineBasicMaterial({ color: couleurDe(m, e) }));
+    pf.visible = false; jeu.add(pf); plateformes.set(e.port, pf);
   }
   const debug = new THREE.Group();
   jeu.add(debug);
@@ -92,6 +97,9 @@ export function creerRendu(canvas: HTMLCanvasElement, m: MondeBaston, reduit: bo
         if (!pc || !pp) { f.poser({ j: {} as Pose["j"], arme: null }, { x: 0, y: 0, dir: 1, frame: 0, hauteur: 1, intangible: false, visible: false }); continue; }
         const H = persoDe(e).attributs.hauteurEcb * 1.15;
         f.poser(interpolerPose(pp, pc, alpha), { x: e.x, y: e.y, dir: e.dir, frame: monde.frame, hauteur: H, intangible: e.intangible > 0 || e.invincible > 0, visible });
+        const pf = plateformes.get(e.port)!;
+        pf.visible = e.action === "respawn" && e.fa >= 60;
+        if (pf.visible) pf.position.set(e.x, e.y - 0.6, 0);
         const s = shields.get(e.port)!;
         s.visible = visible && enShield(e);
         if (s.visible) { const b = bulleShield(e); s.position.set(b.x, b.y, 0); s.scale.setScalar(b.r); s.rotation.y = monde.frame * 0.02; }
@@ -139,7 +147,8 @@ export function creerRendu(canvas: HTMLCanvasElement, m: MondeBaston, reduit: bo
       for (const f of figures.values()) f.dispose();
       for (const s of shields.values()) { s.geometry.dispose(); (s.material as THREE.Material).dispose(); }
       for (const a of auras.values()) (a.material as THREE.Material).dispose();
-      geoBulle.dispose(); geoAura.dispose(); geoCercle.dispose(); matHit.dispose(); matHurt.dispose();
+      for (const pf of plateformes.values()) (pf.material as THREE.Material).dispose();
+      geoBulle.dispose(); geoAura.dispose(); geoPlateforme.dispose(); geoCercle.dispose(); matHit.dispose(); matHurt.dispose();
       effets.dispose();
       stage.dispose();
       post.dispose();

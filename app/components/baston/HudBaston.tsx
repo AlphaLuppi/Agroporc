@@ -28,7 +28,7 @@ export default function HudBastonUi({ hud }: { hud: HudBaston | null }) {
           </li>
         ))}
       </ul>
-      <p className={styles.liaisonsStatut} aria-live="polite">{annonce}</p>
+      <p className={styles.srOnly} aria-live="polite">{annonce}</p>
     </div>
   );
 }

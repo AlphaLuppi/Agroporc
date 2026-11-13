@@ -84,7 +84,7 @@ class Peau {
         const sk = o as THREE.SkinnedMesh;
         if (sk.isSkinnedMesh) {
           sk.frustumCulled = false;
-          sk.material = new THREE.MeshBasicMaterial({ color: couleur, wireframe: true, transparent: true, opacity: 0.55 });
+          sk.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(couleur).multiplyScalar(0.55), wireframe: true, transparent: true, opacity: 0.35, depthWrite: false });
         }
       });
       this.racine.add(copie);
@@ -99,30 +99,32 @@ class Peau {
     return undefined;
   }
   private monde(b: THREE.Bone): THREE.Vector3 { b.updateWorldMatrix(true, false); return new THREE.Vector3().setFromMatrixPosition(b.matrixWorld); }
+  /** Pose la peau dans le repère du MONDE (pas sous le groupe miroir du perso : une échelle négative fausse les quaternions). */
   poser(p: Pose, e: EtatAffiche, H: number): void {
     if (!this.pret) return;
     for (const [b, q] of this.repos) b.quaternion.copy(q);
     const r = this.racine;
-    r.position.set(0, 0, 0); r.rotation.set(0, 0, 0); r.scale.setScalar(1);
+    r.position.set(0, 0, 0); r.quaternion.identity(); r.scale.setScalar(1);
     r.updateWorldMatrix(true, true);
     const bassin = this.trouver(this.def.bassin)!, tete = this.trouver(this.def.tete)!;
-    // échelle : bassin → tête du modèle = bassin → tête de la pose
     const hRepos = this.monde(bassin).distanceTo(this.monde(tete));
     this.echelle = hRepos > 1e-6 ? (0.5 * H) / hRepos : 1;
     r.scale.setScalar(this.echelle);
-    // le tigre se dresse : l'axe pattes arrière → pattes avant devient vertical
+    r.updateWorldMatrix(true, true);
+    // orientation : le tigre se dresse (pattes arrière → pattes avant à la verticale), puis tout le monde regarde vers `dir`
     if (this.def.debout) {
-      r.updateWorldMatrix(true, true);
       const moy = (noms: string[]) => noms.map((n) => this.trouver(n)).filter((b): b is THREE.Bone => !!b)
         .reduce((s, b) => s.add(this.monde(b)), new THREE.Vector3()).multiplyScalar(1 / Math.max(1, noms.length));
       const axe = moy(this.def.debout.avant).sub(moy(this.def.debout.arriere)).normalize();
       r.quaternion.setFromUnitVectors(axe, new THREE.Vector3(0, 1, 0));
-    } else r.rotation.y = Math.PI / 2;
+      r.updateWorldMatrix(true, true);
+      const nez = this.monde(tete).sub(this.monde(this.trouver("Bone015_020") ?? tete));
+      const lacet = Math.atan2(nez.x, nez.z);
+      r.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (e.dir > 0 ? Math.PI / 2 : -Math.PI / 2) - lacet));
+    } else r.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), e.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
     r.updateWorldMatrix(true, true);
-    // origine : le bassin du modèle sur celui de la pose (repère du perso : x vers l'avant)
-    const vers = (j: P2, z = 0) => new THREE.Vector3(j.x, j.y, z);
-    const b0 = this.monde(bassin);
-    r.position.copy(vers(p.j.bassin).sub(b0));
+    const versMonde = (j: P2, z = 0) => new THREE.Vector3(e.x + j.x * e.dir, e.y + j.y, z);
+    r.position.copy(versMonde(p.j.bassin).sub(this.monde(bassin)));
     r.updateWorldMatrix(true, true);
     const parentQ = new THREE.Quaternion(), mondeQ = new THREE.Quaternion();
     for (const c of this.def.chaines) {
@@ -130,12 +132,11 @@ class Peau {
       if (!os || !enfant) continue;
       const a = this.monde(os), b = this.monde(enfant);
       const reposDir = b.sub(a).normalize();
-      const cible = vers(p.j[c.vers], c.z * 0.08 * H).sub(vers(p.j[c.de], c.z * 0.08 * H));
+      const cible = versMonde(p.j[c.vers], c.z * 0.08 * H).sub(versMonde(p.j[c.de], c.z * 0.08 * H));
       if (cible.lengthSq() < 1e-9) continue;
       cible.normalize();
       os.getWorldQuaternion(mondeQ);
-      const rot = new THREE.Quaternion().setFromUnitVectors(reposDir, cible);
-      mondeQ.premultiply(rot);
+      mondeQ.premultiply(new THREE.Quaternion().setFromUnitVectors(reposDir, cible));
       (os.parent ?? r).getWorldQuaternion(parentQ);
       os.quaternion.copy(parentQ.invert().multiply(mondeQ));
       os.updateWorldMatrix(false, true);
@@ -157,7 +158,7 @@ export function creerFigure(perso: IdPerso, couleur: number, parent: THREE.Objec
   corps.add(lignes);
   groupe.add(corps);
   const defPeau = PEAUX[perso];
-  const peau = defPeau ? new Peau(defPeau, corps, couleur) : null;
+  const peau = defPeau ? new Peau(defPeau, parent as THREE.Group, couleur) : null;
 
   let n = 0;
   const seg = (a: P2, b: P2, za = 0, zb = za) => {
@@ -176,6 +177,7 @@ export function creerFigure(perso: IdPerso, couleur: number, parent: THREE.Objec
     groupe,
     poser(p, e) {
       groupe.visible = e.visible;
+      if (peau && !e.visible) peau.visible = false;
       if (!e.visible) return;
       groupe.position.set(e.x, e.y, 0);
       groupe.scale.set(e.dir, 1, 1);
@@ -235,13 +237,14 @@ export function creerFigure(perso: IdPerso, couleur: number, parent: THREE.Objec
       geo.setDrawRange(0, n * 2);
       geo.attributes.position.needsUpdate = true;
       if (peau) {
-        peau.visible = avecPeau;
+        peau.visible = avecPeau && e.visible;
         if (avecPeau) peau.poser(p, e, H);
       }
     },
     dispose() {
       geo.dispose();
       mat.dispose();
+      peau?.racine.removeFromParent();
       groupe.removeFromParent();
     },
   };
