@@ -13,12 +13,15 @@ Réussi si deux joueurs de Melee s'y retrouvent (wavedash, DI, tech, edgeguard s
 ## 2. Objectifs, non-objectifs, anti-objectifs
 
 **Objectifs (v1)**
-- 1v1 en ligne, règles de tournoi : 4 stocks, 8 minutes, égalité départagée au pourcentage puis sudden death.
+- En ligne, de 2 à **6 joueurs** : 1v1, free for all, et équipes de composition libre (2v2, 3v3, 2v2v2, 3v2, 2v1…), chaque joueur choisit sa couleur d'équipe dans le salon.
+- Règles par défaut en 1v1 = tournoi : 4 stocks, 8 minutes, égalité départagée au pourcentage puis sudden death. L'hôte règle stocks (1 à 99) et durée (2 à 99 min, ou sans limite) pour tous les formats.
+- Équipes : tir allié activé par défaut comme en doubles compétitif (réglable), emprunt d'un stock à un coéquipier (A + B + X + Y ensemble, comme Melee), réapparition sur les plateformes de respawn.
+- **Le MVP est la spec complète** : tout ce document est livré ensemble.
 - 6 persos, 3 stages, mode entraînement local.
 - Mécaniques de Melee / P+ listées au § 5.
 - Manette Xbox / standard et clavier, touches modifiables.
 
-**Non-objectifs (v1)** : 2v2 et free-for-all, objets de stage (les objets créés par les persos sont DANS la v1 : navets et tirages rares du Zombie, cocotte-minute et frites d'Elsa qu'on rattrape, relance et Z-drop, comme dans P+), IA de combat, classement, spectateurs, chat, rejeux enregistrés, mobile / tactile, musique.
+**Non-objectifs (v1)** : objets de stage (les objets créés par les persos sont DANS la v1 : navets et tirages rares du Zombie, cocotte-minute et frites d'Elsa qu'on rattrape, relance et Z-drop, comme dans P+), IA de combat, classement, spectateurs, chat, rejeux enregistrés, mobile / tactile, musique.
 
 **Anti-objectifs** (ce qui ferait échouer le projet même s'il marche)
 - Une recréation de Smash : aucun nom, son, musique, modèle, icône, stage ou interface de Nintendo. Les persos ne doivent pas ressembler à Falco, Link, etc. : seuls les chiffres (frame data, attributs) et la logique des coups sont repris, l'habillage est entièrement au thème du site.
@@ -83,7 +86,7 @@ Trois tracés **originaux**, dimensions dans la plage des stages légaux de P+ (
 - **Parking Sud** : une seule plateforme plate, sans plateformes flottantes.
 - **Truck Muche** : 2 plateformes basses ; le camion qui roule au fond est un décor pur, sans effet sur le jeu.
 
-Les trois sont jouables en 1v1 en ligne ; l'hôte choisit ou laisse au hasard.
+Chaque stage a 6 points d'apparition et 6 positions de respawn. Les tracés restent dans les dimensions de P+ (pensés pour 4) : à 6, c'est le chaos assumé d'un free for all. L'hôte choisit le stage ou le laisse au hasard.
 
 ## 7. Réseau (approche A)
 
@@ -92,7 +95,8 @@ Les trois sont jouables en 1v1 en ligne ; l'hôte choisit ou laisse au hasard.
 - Le client prédit sa propre entrée et répète la dernière entrée connue de l'adversaire, puis rejoue depuis chaque instantané du serveur (rollback du monde entier, au plus un par image).
 - **Entrée tardive (décision du rédacteur)** : le serveur rembobine dans une fenêtre bornée (8 frames, à mesurer) comme Rocket, refusé au travers d'une perte de stock ; au-delà, l'entrée est appliquée à la frame courante. Le délai d'entrée ci-dessous réduit le besoin de rembobiner.
 - **Délai d'entrée réglable** de 0 à 4 frames (défaut 1), comme sur Slippi : moins de rollbacks visibles en échange d'un peu de retard.
-- Salons à code de 4 lettres, liste des salons ouverts, reprise par jeton (20 s), revanche, comme Rocket en ligne. Une déconnexion non reprise donne la victoire à l'autre (pas de bot).
+- Salons à code de 4 lettres de 2 à 6 joueurs, liste des salons ouverts, choix d'équipe dans le salon, reprise par jeton (20 s), revanche, comme Rocket en ligne. Une déconnexion non reprise retire le joueur (ses stocks tombent à 0) ; s'il ne reste qu'un camp, il gagne. Pas de bot.
+- À 6 joueurs, la prédiction répète la dernière entrée de 5 adversaires : plus de rollbacks qu'en 1v1, à mesurer ; l'instantané doit rester sous 4 ko.
 - La factorisation avec `lib/rocket/reseau/` (horloge, limiteur, registre, client) est laissée au constructeur : soit extraire un socle commun, soit copier les modules. Contrainte : Rocket en ligne ne doit pas changer de comportement, ses tests restent verts.
 - Déploiement : `serveur-fps` reconstruit et redéployé **avant** la fusion du client, jamais `docker compose down -v`.
 
@@ -104,7 +108,8 @@ Les trois sont jouables en 1v1 en ligne ; l'hôte choisit ou laisse au hasard.
 - Option d'entraînement : afficher hitboxes et hurtboxes.
 - Effets : flash de hitlag, éjection, étoile de blast zone, shield en bulle filaire.
 - Sons synthétisés en WebAudio comme Rocket (aucun fichier, aucun son de Nintendo).
-- HUD : pourcentage et stocks par joueur, chrono, indicateur réseau (ping, rollbacks).
+- HUD : pourcentage et stocks pour 2 à 6 joueurs (couleur d'équipe en équipes, couleur de port en FFA), chrono, indicateur réseau (ping, rollbacks).
+- Caméra : cadre tous les joueurs vivants, zoom borné.
 - Accès : bouton dans la vue Palantir à côté de Rocket Muche, panneau Hors ligne (entraînement) / En ligne, sélection de perso et de stage, écran de fin.
 
 ## 9. Contrôles
