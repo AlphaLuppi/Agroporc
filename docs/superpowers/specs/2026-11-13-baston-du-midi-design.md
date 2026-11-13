@@ -128,7 +128,7 @@ Chaque stage a 6 points d'apparition et 6 positions de respawn. Les tracés rest
 - Hurtboxes : si une silhouette au thème diffère trop du perso de base, les hurtboxes restent celles de la base (l'équilibrage prime sur le visuel).
 - Crochet hors production `window.__baston` (état, avancer, geler, entrées, téléporter), e2e Playwright en ligne à deux Chromium sur des ports libres, comme `e2e_rocket_en_ligne.mjs`.
 - CLAUDE.md mis à jour à la fin.
-- **Recette** : pas de P+ sous Dolphin pour comparer. Fidélité vérifiée par des tests sur les chiffres (attributs, frames, formules) et par des sessions de jeu de l'utilisateur, joueur de Melee, à chaque perso livré.
+- **Recette** : pas de P+ sous Dolphin pour comparer. Fidélité vérifiée par des tests sur les chiffres (attributs, frames, formules) et par des sessions de jeu de l'utilisateur, joueur de Melee, une fois tout livré (aucun point d'arrêt intermédiaire).
 
 ## 11. Ce qui reste au constructeur
 
