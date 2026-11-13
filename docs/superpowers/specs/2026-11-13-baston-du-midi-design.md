@@ -15,7 +15,7 @@ Réussi si deux joueurs de Melee s'y retrouvent (wavedash, DI, tech, edgeguard s
 **Objectifs (v1)**
 - En ligne, de 2 à **6 joueurs** : 1v1, free for all, et équipes de composition libre (2v2, 3v3, 2v2v2, 3v2, 2v1…), chaque joueur choisit sa couleur d'équipe dans le salon.
 - Règles par défaut en 1v1 = tournoi : 4 stocks, 8 minutes, égalité départagée au pourcentage puis sudden death. L'hôte règle stocks (1 à 99) et durée (2 à 99 min, ou sans limite) pour tous les formats.
-- Équipes : tir allié activé par défaut comme en doubles compétitif (réglable), emprunt d'un stock à un coéquipier (A + B + X + Y ensemble, comme Melee), réapparition sur les plateformes de respawn.
+- Équipes : tir allié activé par défaut comme en doubles compétitif (réglable), emprunt d'un stock à un coéquipier (un joueur éliminé appuie sur A, refusé si le coéquipier n'a qu'un stock), réapparition sur les plateformes de respawn.
 - **Le MVP est la spec complète** : tout ce document est livré ensemble.
 - 6 persos, 3 stages, mode entraînement local.
 - Mécaniques de Melee / P+ listées au § 5.
@@ -105,9 +105,11 @@ Chaque stage a 6 points d'apparition et 6 positions de respawn. Les tracés rest
 - three.js, **filaire dans le style du Palantir**, tokens `--ag-*`. Le jeu est strictement 2D ; la caméra 3D suit les deux persos et zoome selon leur écart, comme Melee.
 - **Le Tigre et Macron utilisent les modèles du site** (demande de l'utilisateur) : `public/tigre/tigre.glb` en tigre bipède, sur le modèle des bots du Battle Royale (`lib/fps/bot-tigre-anim.ts`, `lib/tigre3d/`), et `public/macron/macron.glb` (squelette de `lib/macron3d/os.ts`, IK de `pose.ts`). Chaque coup = poses clés sur les os du GLB, calées sur les frames d'activité ; chargement par `chargerModele` / cache partagé comme l'arène, jamais `libererModele`.
 - Les quatre autres (Elsa, chefs de La Mijote et du Trèfle, Zombie) : modèles filaires low-poly construits dans le code (Elsa peut partir de `lib/fps/vendeuses.ts` / `rendu-vendeuses.ts`), squelette simple et poses clés par coup.
+- **Animations très fluides** (demande de l'utilisateur) : rendu interpolé entre deux frames logiques à la fréquence de l'écran ; poses clés mélangées (fondus entre actions, courbes d'accélération) ; **cinématique inverse** partout où elle aide : pieds plantés au sol et sur les plateformes, mains sur l'arme (louche, couteau, cocotte), regard vers l'adversaire, et membre qui frappe guidé vers la position de la hitbox active (le visuel colle exactement aux hitboxes) ; secondaires à ressort (queue et oreilles du tigre, tablier, cravate) avec `lib/tigre3d/ressorts.ts`. L'animation ne pilote jamais la logique : elle lit l'état du moteur.
 - Option d'entraînement : afficher hitboxes et hurtboxes.
 - Effets : flash de hitlag, éjection, étoile de blast zone, shield en bulle filaire.
-- Sons synthétisés en WebAudio comme Rocket (aucun fichier, aucun son de Nintendo).
+- **VFX et SFX de qualité** : sons et textures de particules **libres de droits et légers** autorisés (CC0 de préférence : Kenney, OpenGameArt, Freesound CC0 ; CC BY accepté avec crédit), budget total ≤ 2 Mo dans `public/baston/`, crédits dans `public/baston/CREDITS.txt` (aucune mention à l'écran, site privé). Repli synthétisé WebAudio si un fichier ne charge pas. Aucun son ni effet de Nintendo.
+- Décor : le Truck Muche réutilise `creerModeleTruckMuche` de `lib/fps/rendu-monde.ts`.
 - HUD : pourcentage et stocks pour 2 à 6 joueurs (couleur d'équipe en équipes, couleur de port en FFA), chrono, indicateur réseau (ping, rollbacks).
 - Caméra : cadre tous les joueurs vivants, zoom borné.
 - Accès : bouton dans la vue Palantir à côté de Rocket Muche, panneau Hors ligne (entraînement) / En ligne, sélection de perso et de stage, écran de fin.
