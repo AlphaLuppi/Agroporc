@@ -52,6 +52,18 @@ Chaque perso reprend **les attributs et les frame data d'un perso de P+** (versi
 
 Pour chaque perso, on reprend tel quel : poids, gravité, vitesse de chute et de fast-fall, jump squat, hauteurs de saut, vitesses au sol et en l'air, traction, friction, dash, run, tailles des hurtboxes (redimensionnées si la silhouette l'impose, cf. § 10), et pour chaque coup les frames d'activité, l'IASA, le landing lag (déjà divisé, § 5.2), et pour chaque hitbox : dégâts, angle, BKB, KBG, WDSK, taille, position, effet, priorité.
 
+### 4.1 Clins d'œil au lore (demande de l'utilisateur, 2026-11-13)
+
+Chaque perso porte des clins d'œil à son lore sur le site, **sans jamais toucher aux chiffres** (frame data et attributs restent ceux de la base) : noms des coups, provocation (taunt de P+, croix directionnelle, sans effet de jeu), entrée sur le stage, pose et réplique de victoire, sous-titre à la sélection, bulles de texte courtes. Minimum par perso :
+
+- **Le Tigre** : entrée en parachute largué par l'avion de l'arène ; provocation = il tend la patte pour serrer la main (le chat « shake my hand ») ; victoire « Tié un tigre ?! » ; smash avant = coup de batte « BONK ! » (bulle) ; un lasso pend à sa ceinture.
+- **Elsa** : entrée déposée par le Truck Muche qui passe ; provocation = la patronne crie « Oh Elsa, prépare-moi ça ! » ; victoire « Formule du jour ! » ; les noms des coups suivent le passe-plat (offre, formule, barquette).
+- **Le chef de La Mijote** : provocation = il brandit la pancarte « Pas de plat du jour » ; victoire « Y a que la carte. » ; entrée en soulevant le couvercle de sa cocotte.
+- **Sylvain Durif** : entrée en descendant du ciel bras en croix, halo ; provocation = bras en croix, halo cosmique ; victoire « Je suis le Christ cosmique. » ; noms des coups au thème du Grand Monarque et des cristaux.
+- **Le chef du Bistrot Trèfle** : tipper nommé « Goulaf » (bulle à la pointe), coup sans tipper « Sportif » ; provocation = trèfle à quatre feuilles brandi ; victoire « Commande passée ! » ; entrée en sortant d'une commande en ligne (ticket qui s'imprime).
+- **Macron** : neutral-B « Macron Punch » qui crie « En marche ! » ; provocation = « Je traverse la rue… » ; victoire « Jupiter ! » ; mis KO (étoile de la blast zone) : bulle « En… marche… ? » ; lasso au poignet en pose d'attente.
+- **Croisés** : le Tigre qui achève Macron d'un smash avant affiche « BONK ! » en plus gros ; Elsa et le chef de La Mijote se reconnaissent en écran de victoire (« Toi aussi tu fais à manger ? »).
+
 **Positions des hitboxes (décision du rédacteur)** : on n'extrait aucun fichier de jeu (`.pac`, animations), ce sont des données Nintendo. Timings, dégâts, angles, BKB, KBG, WDSK et tailles viennent des fiches publiques ; les positions sont placées à la main sur nos squelettes, en visant la portée et la trajectoire de la base (vérifiées contre les vidéos et visualiseurs de hitboxes publics). L'équilibrage reste celui de P+ à la frame près, la portée est approchée. Même chose pour les hurtboxes du § 10 : leurs tailles suivent la base, leur placement nos squelettes.
 
 **Source des chiffres** : frame data de P+ (changelog officiel et fiches de la communauté). Chaque table de perso cite sa source en tête de fichier ; un chiffre introuvable est marqué `// estimé` et listé dans un `MANQUES.md`.
