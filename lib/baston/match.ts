@@ -185,7 +185,7 @@ function finAuTemps(m: MondeBaston, ev: EvenementMatch[]): void {
 
 /** Vérifie la fin par élimination (un seul camp reste). `koFrame` : camps mis KO à cette frame (aucun vivant : sudden death). */
 function verifierFin(m: MondeBaston, ev: EvenementMatch[], koFrame: Set<number> = new Set()): void {
-  if (m.phase !== "jeu") return;
+  if (m.phase === "fin") return;
   const vivants = campsVivants(m);
   if (vivants.size > 1) return;
   if (vivants.size === 1) {
