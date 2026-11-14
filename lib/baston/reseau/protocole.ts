@@ -107,3 +107,15 @@ export const normaliserCode = (code: unknown): string | null => {
   const c = code.trim().toUpperCase();
   return c.length === RESEAU_BASTON.longueurCode && [...c].every((x) => RESEAU_BASTON.alphabetCode.includes(x)) ? c : null;
 };
+
+/** Crochet de développement (hors production) `window.__bastonReseau`, posé par la vue Palantir pendant une partie en ligne (essais de bout en bout). */
+export interface CrochetBastonReseau {
+  stats(): { rollbacks: number; ping: number; frame: number; autoritaire: number; derniereEnvoyee: number; connexion: string };
+  /** latence ajoutée par sens (ms) */
+  latence(ms: number): void;
+  /** coupe la socket comme une panne réseau (reprise par jeton) */
+  couper(): void;
+}
+declare global {
+  interface Window { __bastonReseau?: CrochetBastonReseau }
+}

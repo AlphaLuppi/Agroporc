@@ -28,6 +28,7 @@ import { STAGES } from "./stages";
 import type { IdPerso } from "./persos/types";
 import { manetteDepuisGamepad, manetteStandard } from "../rocket/manette";
 import { captureEnCours } from "../rocket/capture";
+import type { SourceEnLigne } from "./reseau/jeu-en-ligne";
 
 export const PAS_S = 1 / 60;
 export const PAS_MAX_PAR_IMAGE = 4;
@@ -60,6 +61,8 @@ export interface OptionsJeuBaston {
   noms?: Record<number, string>;
   surPause?(pause: boolean): void;
   surFin?(r: ResultatMatch): void;
+  /** partie en ligne : le monde vient de la source (prédiction), pas de pause du jeu (Échap ouvre le menu, la partie continue) */
+  enLigne?: { source: SourceEnLigne };
 }
 
 export interface JeuBastonHandle {
@@ -100,7 +103,8 @@ export function creerJeuBaston(canvas: HTMLCanvasElement, opts: OptionsJeuBaston
   let reglages = opts.reglages ?? reglagesParDefaut();
   const reduit = opts.reduit ?? (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
   const portLocal = opts.portLocal ?? opts.config.joueurs[0]?.port ?? 0;
-  const m = creerMonde(opts.config, opts.graine);
+  const enLigne = opts.enLigne ?? null;
+  const m = enLigne ? enLigne.source.monde : creerMonde(opts.config, opts.graine);
   const rendu: RenduBaston = creerRendu(canvas, m, reduit);
   const sons: SonsBaston = creerSons(m.stage);
   const animateur = creerAnimateur();
@@ -190,7 +194,23 @@ export function creerJeuBaston(canvas: HTMLCanvasElement, opts: OptionsJeuBaston
     raf = requestAnimationFrame(image);
     const dt = Math.min(0.1, Math.max(0, (t - dernier) / 1000));
     dernier = t;
-    if (!enPause && !gele) {
+    if (enLigne) {
+      // en ligne : la source avance le monde prédit jusqu'à la frame affichée ; le menu ne gèle rien
+      const locale = captureEnCours() ? entreeNulle() : entreeDepuisSources({ touches }, lireManette(), reglages.liaisons);
+      if (appuye(locale, entreePrec, BOUTON.START)) definirPause(!enPause);
+      entreePrec = locale;
+      const frameAvant = m.frame;
+      const ev = enLigne.source.image(t, enPause ? entreeNulle() : { ...locale, b: locale.b & ~BOUTON.START });
+      if (m.frame !== frameAvant) {
+        poser();
+        traiter(ev);
+        for (let k = 0; k < Math.min(4, m.frame - frameAvant); k++) rendu.effets.avancer();
+        for (const b of bulles) b.vie -= m.frame - frameAvant;
+        bulles = bulles.filter((b) => b.vie > 0);
+        if (com) { com.vie -= m.frame - frameAvant; if (com.vie <= 0) com = null; }
+      }
+      acc = PAS_S;
+    } else if (!enPause && !gele) {
       acc += dt;
       let n = 0;
       while (acc >= PAS_S && n < PAS_MAX_PAR_IMAGE) { pas(); acc -= PAS_S; n++; }
@@ -249,7 +269,7 @@ export function creerJeuBaston(canvas: HTMLCanvasElement, opts: OptionsJeuBaston
     const crochet: CrochetBaston = {
       etat: () => ({ frame: m.frame, phase: m.phase, persos: m.persos.map((e) => ({ port: e.port, perso: e.perso, action: e.action, x: e.x, y: e.y, pourcent: e.pourcent, stocks: e.stocks })) }),
       monde: () => m,
-      avancer: (n) => { for (let i = 0; i < n; i++) pas(); },
+      avancer: (n) => { if (!enLigne) for (let i = 0; i < n; i++) pas(); },
       geler: (on) => { gele = on; },
       entrees: (port, e) => { if (e) imposees.set(port, e); else imposees.delete(port); },
       teleporter: (port, x, y) => { const e = m.persos.find((p) => p.port === port); if (e) { e.x = x; e.y = y; e.vx = e.vy = e.kbx = e.kby = 0; } },

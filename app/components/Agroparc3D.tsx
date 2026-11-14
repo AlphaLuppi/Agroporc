@@ -59,6 +59,11 @@ import LobbyBaston from "./baston/LobbyBaston";
 import HudBastonUi from "./baston/HudBaston";
 import MenuPauseBaston from "./baston/MenuPauseBaston";
 import FinBaston from "./baston/FinBaston";
+import LobbyBastonEnLigne from "./baston/LobbyBastonEnLigne";
+import HudReseauBaston, { type StatsReseauBaston } from "./baston/HudReseauBaston";
+import { useSalonBaston } from "./baston/useSalonBaston";
+import { monPort as monPortBaston, type DebutBaston } from "@/lib/baston/reseau/lobby-en-ligne";
+import { RESEAU_BASTON } from "@/lib/baston/reseau/protocole";
 import styles from "./Agroparc3D.module.css";
 
 const display = Chakra_Petch({ subsets: ["latin"], weight: ["400", "600", "700"], variable: "--ag-display", display: "swap" });
@@ -238,7 +243,7 @@ export default function Agroparc3D({ onClose, partie = { score: 0, tigres: 0 }, 
   // mini-map et taille de l'interface (clés `pdj-fps-minimap` et `pdj-fps-hud`), réglables au lobby comme en pause
   const [reglagesHud, setReglagesHud] = useReglagesHud();
   const [tactile, setTactile] = useState(false);
-  // ---------- La Baston du Midi (entraînement local ; en ligne : tâche réseau) ----------
+  // ---------- La Baston du Midi (entraînement local ou en ligne) ----------
   const [bastonOuvert, setBastonOuvert] = useState(false);
   const [enBaston, setEnBaston] = useState(false);
   const [modeBaston, setModeBaston] = useState<ModeBaston>("local");
@@ -253,6 +258,17 @@ export default function Agroparc3D({ onClose, partie = { score: 0, tigres: 0 }, 
   reglagesBastonRef.current = reglagesBaston;
   const enBastonRef = useRef(enBaston);
   enBastonRef.current = enBaston;
+  // en ligne : la connexion survit à la fermeture du panneau tant qu'on est dans un salon ; le match démarre à chaque `debut` (revanche comprise)
+  const [dansSalonBaston, setDansSalonBaston] = useState(false);
+  const ligneBastonActif = modeBaston === "ligne" && (bastonOuvert || enBaston || dansSalonBaston);
+  const salonBaston = useSalonBaston({ actif: ligneBastonActif, nom: configBaston.pseudo, perso: configBaston.perso });
+  const salonBastonRef = useRef(salonBaston);
+  salonBastonRef.current = salonBaston;
+  const auSalonBaston = salonBaston.etat.salon !== null;
+  useEffect(() => { setDansSalonBaston(auSalonBaston); }, [auSalonBaston]);
+  /** match en ligne en cours (null : entraînement local) */
+  const debutBastonRef = useRef<DebutBaston | null>(null);
+  const [reseauBaston, setReseauBaston] = useState<StatsReseauBaston | null>(null);
 
   // ---------- Rocket Muche (jeu local, sans serveur) ----------
   // Même principe que l'arène : canvas NEUF à chaque entrée / sortie (`cleCanvas`), la vue aérienne est détruite pendant la partie.
@@ -491,6 +507,7 @@ export default function Agroparc3D({ onClose, partie = { score: 0, tigres: 0 }, 
   const prechargerBaston = () => { void import("@/lib/baston/jeu").catch(() => { /* le lancement montrera l'erreur */ }); };
   const lancerBaston = () => {
     if (enBaston) return;
+    debutBastonRef.current = null;
     ecrireConfigLobby(configBaston, stockageNavigateur());
     lancementBastonRef.current = configBastonPourLancer(configBaston, Math.random());
     setErreurBaston(null);
@@ -499,6 +516,7 @@ export default function Agroparc3D({ onClose, partie = { score: 0, tigres: 0 }, 
     setEnBaston(true);
   };
   const quitterBaston = () => {
+    if (debutBastonRef.current) { debutBastonRef.current = null; salonBastonRef.current.actions.quitter(); }
     setCleCanvas((k) => k + 1);
     setEnBaston(false);
     setBastonOuvert(true);
@@ -841,20 +859,49 @@ export default function Agroparc3D({ onClose, partie = { score: 0, tigres: 0 }, 
 
   // Partie de La Baston du Midi sur le canvas neuf : three et le jeu ne sont chargés qu'au lancement.
   useEffect(() => {
-    if (!enBaston || !canvasRef.current || !lancementBastonRef.current) return;
+    const debut = debutBastonRef.current;
+    if (!enBaston || !canvasRef.current || (!debut && !lancementBastonRef.current)) return;
     const canvas = canvasRef.current;
     const lancement = lancementBastonRef.current;
     let jeu: JeuBastonHandle | null = null;
     let annule = false, raf = 0;
-    import("@/lib/baston/jeu")
-      .then(({ creerJeuBaston }) => {
+    let stats: (() => StatsReseauBaston) | null = null;
+    let nettoyerReseau = () => {};
+    Promise.all([import("@/lib/baston/jeu"), debut ? import("@/lib/baston/reseau/jeu-en-ligne") : Promise.resolve(null)])
+      .then(([{ creerJeuBaston }, ligne]) => {
         if (annule) return;
-        jeu = creerJeuBaston(canvas, {
-          config: lancement.config, graine: lancement.graine, reglages: reglagesBastonRef.current, hitboxes: false,
-          noms: { 0: configBaston.pseudo || "Toi" },
-        });
+        if (debut && ligne) {
+          // en ligne : le monde vient de la prédiction, les entrées partent par la socket du salon
+          const salon = salonBastonRef.current;
+          const moi = salon.etat.moi ?? -1;
+          const source = ligne.creerSourceEnLigne({ debut, moi, delai: RESEAU_BASTON.delaiDefaut, lien: { envoyerTrame: (t) => salonBastonRef.current.envoyerTrame(t) } });
+          salon.brancher(source);
+          const noms: Record<number, string> = {};
+          for (const j of salon.etat.salon?.joueurs ?? []) { const p = debut.ports[j.id]; if (p !== undefined) noms[p] = j.nom; }
+          jeu = creerJeuBaston(canvas, { config: debut.config, graine: debut.graine, portLocal: source.port, reglages: reglagesBastonRef.current, noms, enLigne: { source } });
+          stats = () => { const s = source.stats(); return { etat: salonBastonRef.current.etat.connexion, ping: s.ping, rollbacks: s.rollbacks }; };
+          if (process.env.NODE_ENV !== "production") {
+            window.__bastonReseau = {
+              stats: () => ({ ...source.stats(), connexion: salonBastonRef.current.etat.connexion }),
+              latence: (ms) => salonBastonRef.current.latence(ms),
+              couper: () => salonBastonRef.current.couper(),
+            };
+          }
+          nettoyerReseau = () => { salonBastonRef.current.brancher(null); if (process.env.NODE_ENV !== "production") delete window.__bastonReseau; };
+        } else if (lancement) {
+          jeu = creerJeuBaston(canvas, {
+            config: lancement.config, graine: lancement.graine, reglages: reglagesBastonRef.current, hitboxes: false,
+            noms: { 0: configBaston.pseudo || "Toi" },
+          });
+        } else return;
         jeuBastonRef.current = jeu;
-        const boucle = () => { if (annule || !jeu) return; setHudBaston(jeu.hud()); raf = requestAnimationFrame(boucle); };
+        let k = 0;
+        const boucle = () => {
+          if (annule || !jeu) return;
+          setHudBaston(jeu.hud());
+          if (stats && k++ % 15 === 0) setReseauBaston(stats());
+          raf = requestAnimationFrame(boucle);
+        };
         raf = requestAnimationFrame(boucle);
         const taille = () => jeu?.redimensionner(canvas.clientWidth, canvas.clientHeight);
         taille();
@@ -872,12 +919,33 @@ export default function Agroparc3D({ onClose, partie = { score: 0, tigres: 0 }, 
       annule = true;
       cancelAnimationFrame(raf);
       jeu?.detruire();
+      nettoyerReseau();
       if (jeuBastonRef.current === jeu) jeuBastonRef.current = null;
       setHudBaston(null);
+      setReseauBaston(null);
     };
     // la config et les noms sont lus au lancement (refs) : seuls le lancement et le canvas comptent
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enBaston, cleCanvas]);
+
+  // Baston EN LIGNE : chaque `debut` (premier match, revanche, reprise) relance le jeu sur un canvas neuf ; plus de match (salon quitté,
+  // fermé, connexion perdue) : retour au panneau.
+  const debutBaston = salonBaston.etat.debut;
+  useEffect(() => {
+    if (!ligneBastonActif) return;
+    if (debutBaston && monPortBaston(salonBaston.etat) !== null && debutBaston.numero !== debutBastonRef.current?.numero) {
+      debutBastonRef.current = debutBaston;
+      lancementBastonRef.current = null;
+      setErreurBaston(null);
+      setBastonOuvert(false);
+      setCleCanvas((k) => k + 1);
+      setEnBaston(true);
+    } else if (!debutBaston && debutBastonRef.current) {
+      debutBastonRef.current = null;
+      if (enBastonRef.current) { setCleCanvas((k) => k + 1); setEnBaston(false); setBastonOuvert(true); }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debutBaston, ligneBastonActif]);
 
   // Partie de Rocket Muche sur le canvas neuf : three et le jeu ne sont chargés qu'au lancement (jamais dans le premier chargement du menu).
   useEffect(() => {
@@ -1378,7 +1446,27 @@ export default function Agroparc3D({ onClose, partie = { score: 0, tigres: 0 }, 
       })()}
 
       {!enArene && !enRocket && !enBaston && bastonOuvert && !selected && !areneOuverte && (
-        <PanneauBaston mode={modeBaston} surMode={setModeBaston}>
+        <PanneauBaston
+          mode={modeBaston}
+          surMode={setModeBaston}
+          verrouille={auSalonBaston}
+          enLigne={(
+            <LobbyBastonEnLigne
+              etat={salonBaston.etat}
+              actions={{
+                ...salonBaston.actions,
+                creer: (r) => { ecrireConfigLobby(configBaston, stockageNavigateur()); salonBaston.actions.creer(r); },
+                rejoindre: (c) => { ecrireConfigLobby(configBaston, stockageNavigateur()); salonBaston.actions.rejoindre(c); },
+              }}
+              pseudo={configBaston.pseudo}
+              surPseudo={(p) => setConfigBaston({ ...configBaston, pseudo: p })}
+              perso={configBaston.perso}
+              surPerso={(p) => setConfigBaston({ ...configBaston, perso: p })}
+              surFermer={() => setBastonOuvert(false)}
+              surPrechargement={prechargerBaston}
+            />
+          )}
+        >
           <LobbyBaston
             config={configBaston}
             surConfig={setConfigBaston}
@@ -1394,8 +1482,10 @@ export default function Agroparc3D({ onClose, partie = { score: 0, tigres: 0 }, 
 
       {enBaston && (<>
         <HudBastonUi hud={hudBaston} />
+        {debutBastonRef.current && <HudReseauBaston stats={reseauBaston} />}
         {hudBaston?.pause && hudBaston.phase !== "fin" && (
           <MenuPauseBaston
+            enLigne={!!debutBastonRef.current}
             surReprendre={() => jeuBastonRef.current?.pause(false)}
             surQuitter={quitterBaston}
             hitboxes={hitboxesBaston}
@@ -1405,7 +1495,20 @@ export default function Agroparc3D({ onClose, partie = { score: 0, tigres: 0 }, 
           />
         )}
         {hudBaston?.phase === "fin" && (
-          <FinBaston hud={hudBaston} surRejouer={() => { lancementBastonRef.current = configBastonPourLancer(configBaston, Math.random()); setCleCanvas((k) => k + 1); }} surQuitter={quitterBaston} />
+          debutBastonRef.current
+            ? (
+              <FinBaston
+                hud={hudBaston}
+                surRejouer={salonBaston.actions.revanche}
+                surQuitter={quitterBaston}
+                enLigne={{
+                  votes: salonBaston.etat.salon?.votesRevanche.length ?? 0,
+                  joueurs: salonBaston.etat.salon?.joueurs.filter((j) => j.connecte).length ?? 0,
+                  aVote: salonBaston.etat.moi !== null && !!salonBaston.etat.salon?.votesRevanche.includes(salonBaston.etat.moi),
+                }}
+              />
+            )
+            : <FinBaston hud={hudBaston} surRejouer={() => { lancementBastonRef.current = configBastonPourLancer(configBaston, Math.random()); setCleCanvas((k) => k + 1); }} surQuitter={quitterBaston} />
         )}
       </>)}
 
