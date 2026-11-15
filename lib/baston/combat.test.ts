@@ -157,3 +157,23 @@ describe("combat", () => {
     expect(t.kb).toBeCloseTo(knockback({ p: t.degats, d: t.degats, poids: PERSOS.mijote.attributs.poids, kbg: h.kbg, bkb: h.bkb, wdsk: h.wdsk }), 6);
   });
 });
+
+describe("choix du spécial", () => {
+  const lancer = (sx: number, sy: number, auSol = true) => {
+    const e = creerEtatPerso(PERSOS.elsa, 0, { x: 0, y: auSol ? 0 : 30 }, 1);
+    e.auSol = auSol; e.sol = auSol ? 0 : -1;
+    if (!auSol) e.action = "chute";
+    pasCombat([e], [{ ...entreeNulle(), sx, sy, b: BOUTON.B }], [entreeNulle()], STAGES.parking, { equipes: false, tirAllie: true });
+    return e.coup;
+  };
+  it("haut en diagonale + B : B haut (au sol et en l'air)", () => {
+    expect(lancer(60, 60)).toBe("upB");
+    expect(lancer(-60, 60)).toBe("upB");
+    expect(lancer(70, 45, false)).toBe("upBAir");
+  });
+  it("côté franc : B côté ; bas en diagonale : B côté ; neutre : B neutre", () => {
+    expect(lancer(80, 10)).toBe("sideB");
+    expect(lancer(60, -40)).toBe("sideB");
+    expect(lancer(0, 0)).toBe("neutralB");
+  });
+});

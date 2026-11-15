@@ -60,7 +60,8 @@ export function iasaAtteint(e: EtatPerso): boolean {
 function special(l: Lecture, air: boolean): { id: IdCoup; dir?: 1 | -1 } {
   const ax = Math.abs(l.sx), ay = Math.abs(l.sy);
   const suffixe = air ? "Air" : "";
-  if (ay > ax && l.sy > 0) return { id: ("upB" + suffixe) as IdCoup };
+  // B haut prioritaire en diagonale : dès ~30° au-dessus de l'horizontale (up + côté + B sort le B haut)
+  if (l.sy > 0 && ay >= ax * 0.6) return { id: ("upB" + suffixe) as IdCoup };
   if (ay > ax && l.sy < 0) return { id: ("downB" + suffixe) as IdCoup };
   if (ax > 0) return { id: ("sideB" + suffixe) as IdCoup, dir: signe(l.sx) as 1 | -1 };
   return { id: ("neutralB" + suffixe) as IdCoup };
