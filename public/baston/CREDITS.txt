@@ -1,17 +1,11 @@
-La Baston du Midi : sons et textures (public/baston/). Aucune mention à l'écran (site privé).
-Les effets visuels sont générés par le code (nuanceurs) : aucune texture de fichier.
+Modèles des persos de La Baston du Midi (sauf Macron, cf. public/macron/CREDITS.txt) :
+« Ultimate Animated Character Pack » par Quaternius (nov. 2019), https://quaternius.com/packs/ultimatedanimatedcharacter.html
+Licence : CC0 1.0 (domaine public), https://creativecommons.org/publicdomain/zero/1.0/
 
-Sons d'impact : Kenney Vleugels, « Impact Sounds » 1.0 (https://kenney.nl), licence CC0 1.0 (domaine public).
-Copie : https://github.com/Cy4nWare/sfx-api (sounds/impact-sounds). Convertis par scripts/fps/importer_son.sh (mono, silence coupé,
-crête à −1 dBFS, MP3 64 kb/s, 2 s au plus). Aucun son de Nintendo.
+kirk.glb   = Suit_Male
+elsa.glb   = Chef_Female
+mijote.glb = Chef_Hat
+trefle.glb = Chef_Male
+durif.glb  = Wizard
 
-sons/coup-lourd.mp3 — impactPunch_heavy_000
-sons/coup-moyen.mp3 — impactPunch_medium_001
-sons/coup-leger.mp3 — impactPunch_medium_002
-sons/metal-lourd.mp3 — impactMetal_heavy_001
-sons/metal-leger.mp3 — impactMetal_light_002
-sons/cocotte.mp3 — impactPlate_heavy_000
-sons/shield-casse.mp3 — impactGlass_heavy_002
-sons/ko.mp3 — impactSoft_heavy_001
-sons/atterrissage.mp3 — footstep_concrete_001
-sons/bois.mp3 — impactWood_light_003
+Animations retirées, géométrie compressée (meshopt) par scripts/baston/preparer_modeles.sh.
