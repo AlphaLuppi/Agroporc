@@ -94,9 +94,9 @@ export function creerRendu(canvas: HTMLCanvasElement, m: MondeBaston, reduit: bo
         const f = figures.get(e.port)!;
         const pc = cour.get(e.port), pp = prec.get(e.port) ?? pc;
         const visible = e.action !== "elimine" && !(e.action === "respawn" && e.fa < 60);
-        if (!pc || !pp) { f.poser({ j: {} as Pose["j"], arme: null }, { x: 0, y: 0, dir: 1, frame: 0, hauteur: 1, intangible: false, visible: false }); continue; }
+        if (!pc || !pp) { f.poser({ j: {} as Pose["j"], arme: null }, { x: 0, y: 0, dir: 1, frame: 0, hauteur: 1, intangible: false, visible: false, flash: 0 }); continue; }
         const H = persoDe(e).attributs.hauteurEcb * 1.15;
-        f.poser(interpolerPose(pp, pc, alpha), { x: e.x, y: e.y, dir: e.dir, frame: monde.frame, hauteur: H, intangible: e.intangible > 0 || e.invincible > 0, visible });
+        f.poser(interpolerPose(pp, pc, alpha), { x: e.x, y: e.y, dir: e.dir, frame: monde.frame, hauteur: H, intangible: e.intangible > 0 || e.invincible > 0, visible, flash: e.hitlag > 0 && (e.action === "hitstun" || e.action === "tumble" || e.kbAttente > 0) ? 1 : e.action === "coup" && e.charge > 0 ? 0.25 + 0.25 * Math.sin(monde.frame * 0.9) : 0 });
         const pf = plateformes.get(e.port)!;
         pf.visible = e.action === "respawn" && e.fa >= 60;
         if (pf.visible) pf.position.set(e.x, e.y - 0.6, 0);
@@ -126,10 +126,11 @@ export function creerRendu(canvas: HTMLCanvasElement, m: MondeBaston, reduit: bo
       for (let i = k; i < pool.length; i++) pool[i].visible = false;
       // caméra, secousse, flash, impact frames
       const s = effets.secousse();
-      camera.position.set(cadre.x + s.x, cadre.y + s.y, cadre.distance);
+      // coup de zoom des gros coups : la caméra se rapproche le temps du gel
+      camera.position.set(cadre.x + s.x, cadre.y + s.y, cadre.distance * (1 - 0.08 * effets.zoom()));
       camera.lookAt(cadre.x + s.x, cadre.y + s.y, 0);
       inversion.uniforms.force.value = effets.inversion();
-      post.bloom.strength = bloomBase + effets.flash() * (reduit ? 0.3 : 1.2);
+      post.bloom.strength = bloomBase + effets.flash() * (reduit ? 0.1 : 0.4);
       post.rendre();
     },
     versEcran(p) {

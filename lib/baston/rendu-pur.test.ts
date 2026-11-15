@@ -4,9 +4,10 @@ import { join } from "node:path";
 import { BOUTON, entreeNulle, type EntreeFrame } from "./contrat";
 import { PERSOS } from "./persos";
 import { changerAction, creerEtatPerso } from "./perso";
-import { creerAnimateur, distancePoses, type Pose } from "./anim";
+import { creerAnimateur, distancePoses, framesDetente, JOINTS, type Pose } from "./anim";
+import { ID_PERSOS } from "./persos/types";
 import { cadrer, CAMERA, contientTout } from "./camera";
-import { effetsDepuis, SEUIL_IMPACT } from "./effets-modele";
+import { effetsContinus, effetsDepuis, SEUIL_IMPACT, SEUIL_SILLAGE } from "./effets-modele";
 import { commentaire, COMMENTATEURS, MOMENTS } from "./commentaires";
 import { configParDefaut } from "./config";
 import { creerMonde, DECOMPTE, pasMonde } from "./match";
@@ -75,6 +76,79 @@ describe("anim", () => {
     const membre = h.os === "piedD" || h.os === "piedG" || h.os === "mainD" || h.os === "mainG" ? p.j[h.os] : p.j.mainD;
     expect(Math.hypot(membre.x - h.x, membre.y - h.y)).toBeLessThan(h.rayon + 1.5);
   });
+
+  it("tous les coups de tous les persos : le bout qui frappe est sur la première hitbox à sa première frame active, aucune pose invalide", () => {
+    const AERIENS = new Set(["nair", "fair", "bair", "uair", "dair"]);
+    let coups = 0;
+    for (const id of ID_PERSOS) {
+      for (const [nom, c] of Object.entries(PERSOS[id].coups)) {
+        if (!c || c.hitboxes.length === 0) continue;
+        const e = creerEtatPerso(PERSOS[id], 0, { x: 0, y: 0 }, 1);
+        const an = creerAnimateur();
+        an.poser(e);
+        e.auSol = !(AERIENS.has(nom) || nom.endsWith("Air"));
+        changerAction(e, "coup"); e.coup = nom;
+        const debut = Math.min(...c.hitboxes.map((h) => h.debut));
+        for (let f = 0; f <= c.total; f++) {
+          e.fa = f;
+          const p = an.poser(e);
+          for (const k of JOINTS) expect(Number.isFinite(p.j[k].x + p.j[k].y), `${id} ${nom} f${f} ${k}`).toBe(true);
+          if (f !== debut) continue;
+          coups++;
+          expect(p.frappe, `${id} ${nom} : pas de traînée à la frappe`).toBeTruthy();
+          const b = p.frappe!.b;
+          const ecart = Math.min(...c.hitboxes.filter((h) => h.debut === debut).map((h) => Math.hypot(b.x - h.x, b.y - h.y) - h.rayon));
+          expect(ecart, `${id} ${nom}`).toBeLessThan(1.5);
+        }
+      }
+    }
+    expect(coups).toBeGreaterThan(120);
+  });
+
+  it("la détente d'un coup est courte et finit toujours avant la frappe", () => {
+    for (let d = 1; d <= 40; d++) { expect(framesDetente(d)).toBeGreaterThanOrEqual(1); expect(framesDetente(d)).toBeLessThanOrEqual(Math.max(1, Math.min(5, d))); }
+  });
+
+  it("coup reçu : la tête reste en arrière de l'éjection, des deux côtés", () => {
+    for (const kbx of [-3, 3]) {
+      const e = creerEtatPerso(PERSOS.macron, 0, { x: 0, y: 0 }, 1);
+      changerAction(e, "hitstun"); e.kbx = kbx; e.kby = 0.5;
+      const p = creerAnimateur().poser(e);
+      expect(Math.sign(p.j.tete.x - p.j.bassin.x)).toBe(-Math.sign(kbx));
+    }
+  });
+
+  it("culbute : tourne dans le sens de l'éjection, plus vite quand elle est forte, à l'arrêt pendant le gel", () => {
+    const tour = (kbx: number, hitlag = 0) => {
+      const e = creerEtatPerso(PERSOS.tigre, 0, { x: 0, y: 0 }, 1);
+      e.auSol = false; changerAction(e, "tumble"); e.kbx = kbx; e.hitlag = hitlag;
+      const an = creerAnimateur();
+      let angle = 0, prec: Pose | null = null;
+      for (let f = 0; f < 12; f++) {
+        e.fa = f;
+        const p = an.poser(e);
+        const a = Math.atan2(p.j.cou.y - p.j.bassin.y, p.j.cou.x - p.j.bassin.x);
+        if (prec && f > 7) { let d = a - Math.atan2(prec.j.cou.y - prec.j.bassin.y, prec.j.cou.x - prec.j.bassin.x); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; angle += d; }
+        prec = p;
+      }
+      return angle;
+    };
+    expect(tour(-2)).toBeGreaterThan(0.2);
+    expect(tour(2)).toBeLessThan(-0.2);
+    expect(Math.abs(tour(-5))).toBeGreaterThan(Math.abs(tour(-2)) * 1.4);
+    expect(Math.abs(tour(-5, 4))).toBeLessThan(0.3);
+  });
+
+  it("au sol, le perso couché ne flotte pas : tout le corps est près du sol", () => {
+    for (const id of ID_PERSOS) {
+      const e = creerEtatPerso(PERSOS[id], 0, { x: 0, y: 0 }, 1);
+      changerAction(e, "couche"); e.fa = 30;
+      const an = creerAnimateur();
+      const p = an.poser(e);
+      const H = PERSOS[id].attributs.hauteurEcb;
+      for (const k of JOINTS) expect(p.j[k].y, `${id} ${k}`).toBeLessThan(0.45 * H);
+    }
+  });
 });
 
 describe("caméra", () => {
@@ -104,6 +178,28 @@ describe("effets", () => {
     expect(reduit.some((x) => x.type === "impact" || x.type === "lignes")).toBe(false);
     expect(reduit.some((x) => x.type === "flash")).toBe(true);
     expect(effetsDepuis([touche(25, 15, 200)], { reduit: false }).some((x) => x.type === "lignes")).toBe(true);
+  });
+
+  it("KO : souffle orienté depuis le bord de sortie ; lame : entaille ; bouclier parfait : anneau", () => {
+    const ko = effetsDepuis([{ t: "ko", port: 1, par: 0 }], { reduit: false }, { sortie: () => 135 });
+    expect(ko.find((x) => x.type === "souffleKo")?.angle).toBe(135);
+    expect(effetsDepuis([{ t: "ko", port: 1, par: 0 }], { reduit: true }).some((x) => x.type === "colonne" || x.type === "zoom")).toBe(false);
+    const lame = effetsDepuis([{ ...touche(12, 8), effet: "coupe" }], { reduit: false });
+    expect(lame.some((x) => x.type === "entaille")).toBe(true);
+    expect(lame.find((x) => x.type === "etincelles")?.variante).toBe("coupe");
+    expect(effetsDepuis([touche(12, 8)], { reduit: false }).some((x) => x.type === "entaille")).toBe(false);
+    const garde = effetsDepuis([{ t: "shield", att: 0, vic: 1, degats: 10, casse: false, powershield: true }], { reduit: false });
+    expect(garde.find((x) => x.type === "anneau")?.variante).toBe("parfait");
+    expect(effetsDepuis([touche(SEUIL_IMPACT + 6, 12)], { reduit: true }).some((x) => x.type === "zoom")).toBe(false);
+  });
+
+  it("effets continus : sillage au-delà du seuil d'éjection, jamais pendant le gel ; grains pendant une charge", () => {
+    const p = (o: Partial<Parameters<typeof effetsContinus>[0][number]>) => ({ port: 0, action: "tumble", auSol: false, kbx: 0, kby: 0, hitlag: 0, charge: 0, coup: "", ...o });
+    expect(effetsContinus([p({ kbx: SEUIL_SILLAGE + 3 })], 1, { reduit: false }).some((x) => x.type === "sillage")).toBe(true);
+    expect(effetsContinus([p({ kbx: SEUIL_SILLAGE - 0.5 })], 2, { reduit: false })).toEqual([]);
+    expect(effetsContinus([p({ kbx: 6, hitlag: 5 })], 2, { reduit: false })).toEqual([]);
+    expect(effetsContinus([p({ action: "attente", kbx: 6 })], 2, { reduit: false })).toEqual([]);
+    expect(effetsContinus([p({ action: "coup", charge: 20, coup: "fsmash" })], 3, { reduit: false }).some((x) => x.type === "charge")).toBe(true);
   });
 });
 

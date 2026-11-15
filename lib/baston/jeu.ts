@@ -18,11 +18,11 @@ import { entreeDepuisSources, type ManetteBaston } from "./entrees";
 import { reglagesParDefaut, type ReglagesBaston } from "./reglages";
 import { creerAnimateur, type Pose } from "./anim";
 import { cadrer, suivre, type Cadre } from "./camera";
-import { effetsDepuis } from "./effets-modele";
+import { effetsContinus, effetsDepuis, type Ancre } from "./effets-modele";
 import { commentaire, type Moment } from "./commentaires";
 import { creerRendu, couleurDe, type RenduBaston } from "./rendu";
 import { creerSons, type Matiere, type SonsBaston } from "./sons";
-import { persoDe } from "./perso";
+import { type EtatPerso, persoDe } from "./perso";
 import { PERSOS } from "./persos";
 import { STAGES } from "./stages";
 import type { IdPerso } from "./persos/types";
@@ -109,7 +109,20 @@ export function creerJeuBaston(canvas: HTMLCanvasElement, opts: OptionsJeuBaston
   const sons: SonsBaston = creerSons(m.stage);
   const animateur = creerAnimateur();
   let prec = new Map<number, Pose>(), cour = new Map<number, Pose>();
-  const poser = () => { prec = cour; cour = new Map(m.persos.map((e) => [e.port, animateur.poser(e)])); };
+  /** dernière position connue de chaque perso en jeu (le KO le déplace dans la frame : le souffle part d'où il est sorti) */
+  const derniers = new Map<number, { x: number; y: number }>();
+  const horsJeu = (e: EtatPerso) => e.action === "elimine" || e.action === "respawn";
+  const poser = () => {
+    prec = cour;
+    cour = new Map(m.persos.map((e) => [e.port, animateur.poser(e)]));
+    for (const e of m.persos) {
+      if (horsJeu(e)) { rendu.effets.trainee(e.port, null, 0, false); continue; }
+      derniers.set(e.port, { x: e.x, y: e.y });
+      // traînée du membre ou de la lame qui frappe
+      const f = cour.get(e.port)?.frappe;
+      rendu.effets.trainee(e.port, f ? { a: { x: e.x + f.a.x * e.dir, y: e.y + f.a.y }, b: { x: e.x + f.b.x * e.dir, y: e.y + f.b.y } } : null, couleurDe(m, e), !!f?.arme);
+    }
+  };
   poser(); prec = cour;
 
   const touches = new Set<string>();
@@ -132,8 +145,24 @@ export function creerJeuBaston(canvas: HTMLCanvasElement, opts: OptionsJeuBaston
   };
   const centre = (port: number) => {
     const e = m.persos.find((p) => p.port === port);
-    return e ? { x: e.x, y: e.y + persoDe(e).attributs.hauteurEcb * 0.6 } : null;
+    if (!e) return null;
+    const o = horsJeu(e) ? derniers.get(port) ?? e : e;
+    return { x: o.x, y: o.y + persoDe(e).attributs.hauteurEcb * 0.6 };
   };
+  const ctxEffets = {
+    ou(port: number, ancre?: Ancre) {
+      const e = m.persos.find((p) => p.port === port);
+      if (!e) return null;
+      const o = horsJeu(e) ? derniers.get(port) ?? e : e;
+      if (ancre === "pieds") return { x: o.x, y: o.y };
+      const main = ancre === "mains" ? cour.get(port)?.j.mainD : undefined;
+      return main ? { x: o.x + main.x * e.dir, y: o.y + main.y } : centre(port);
+    },
+    couleur: (port: number) => { const e = m.persos.find((p) => p.port === port); return e ? couleurDe(m, e) : 0x9be9ff; },
+    dir: (port: number): 1 | -1 => m.persos.find((p) => p.port === port)?.dir ?? 1,
+  };
+  /** Angle (degrés) du bord par où le perso est sorti vers le milieu du stage. */
+  const sortieDe = (port: number) => { const o = derniers.get(port); return o ? (Math.atan2(40 - o.y, -o.x) * 180) / Math.PI : 90; };
   const panDe = (port: number) => {
     const c = centre(port);
     return c ? Math.max(-1, Math.min(1, (c.x - cadre.x) / 150)) : 0;
@@ -142,8 +171,9 @@ export function creerJeuBaston(canvas: HTMLCanvasElement, opts: OptionsJeuBaston
 
   const traiter = (ev: EvenementMatch[]) => {
     const persoDePort = (p: number) => m.persos.find((e) => e.port === p)?.perso;
-    const effets = effetsDepuis(ev, { reduit }, { perso: persoDePort });
-    rendu.effets.ajouter(effets, centre);
+    const effets = effetsDepuis(ev, { reduit }, { perso: persoDePort, sortie: sortieDe });
+    rendu.effets.ajouter(effets, ctxEffets);
+    rendu.effets.ajouter(effetsContinus(m.persos, m.frame, { reduit }), ctxEffets);
     for (const f of effets) if (f.type === "bulle" && f.texte && f.port !== undefined) {
       const e = m.persos.find((p) => p.port === f.port);
       bulles.push({ id: idBulle++, x: 0, y: 0, texte: f.texte, couleur: e ? hex(couleurDe(m, e)) : "#9be9ff", vie: f.duree, port: f.port });

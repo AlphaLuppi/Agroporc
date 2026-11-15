@@ -2,12 +2,13 @@
  * Figures des persos (three). Chaque perso a un squelette filaire construit dans le code, posé par `anim.ts` (bras droit devant, gauche
  * derrière) avec ses accessoires : oreilles et queue à ressort du Tigre, louche et tablier d'Elsa, toque et cocotte du chef de La Mijote,
  * cheveux, barbe, tenue blanche et halo de Sylvain Durif, toque et couteau du chef du Trèfle, cravate de Macron. Le Tigre et Macron
- * reçoivent en plus les modèles du site (GLB par `chargerModele`, cache partagé, jamais `libererModele`) posés par visée des os sur le
+ * reçoivent en plus les modèles du site (GLB par `chargerModele`, cache partagé, jamais `libererModele`), pleins et texturés, posés par visée des os sur le
  * squelette de `anim.ts` ; tant que le GLB n'est pas là, ou s'il ne charge pas, la figure filaire reste seule. Rendu seulement.
  */
 import * as THREE from "three";
 import { clone as clonerSquelette } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { Joint, P2, Pose } from "./anim";
+import { sansHalo } from "../fps/rendu";
 import type { IdPerso } from "./persos/types";
 
 /** Couleurs des ports (FFA) et des équipes, lisibles sur le fond sombre du Palantir. */
@@ -21,7 +22,41 @@ const OS: [Joint, Joint, number][] = [
 ];
 const SEGMENTS_MAX = 96;
 
-export interface EtatAffiche { x: number; y: number; dir: 1 | -1; frame: number; hauteur: number; intangible: boolean; visible: boolean }
+export interface EtatAffiche {
+  x: number; y: number; dir: 1 | -1; frame: number; hauteur: number; intangible: boolean; visible: boolean;
+  /** éclat blanc du perso (gel d'un coup reçu, charge d'un smash), 0..1 */
+  flash: number;
+}
+
+/**
+ * Chaîne à ressort (queue, cravate, cheveux, tablier, toque) : ses points vivent dans le repère du MONDE et rattrapent leur place de
+ * repos avec du retard, elle traîne donc derrière le perso qui court, saute ou se fait éjecter. Un pas par frame logique.
+ */
+class ChaineRessort {
+  private pts: { x: number; y: number; vx: number; vy: number }[] = [];
+  private frame = -1;
+  constructor(private n: number, private raideur: number, private poids: number) {}
+  /** `ancre` et `repos(i)` (place de repos du point i, 1..n) dans le monde ; rend les points du monde, ancre comprise. */
+  maj(frame: number, ancre: P2, repos: (i: number) => P2, longueur: number): P2[] {
+    const saut = this.pts.length === 0 || Math.hypot(this.pts[0].x - repos(1).x, this.pts[0].y - repos(1).y) > longueur * this.n * 4;
+    if (saut) this.pts = Array.from({ length: this.n }, (_, i) => ({ ...repos(i + 1), vx: 0, vy: 0 }));
+    const pas = this.frame < 0 || saut ? 0 : Math.max(0, Math.min(3, frame - this.frame));
+    this.frame = frame;
+    for (let k = 0; k < pas; k++) {
+      let prec = ancre;
+      for (let i = 0; i < this.n; i++) {
+        const p = this.pts[i], r = repos(i + 1), raide = this.raideur / (1 + i * 0.35);
+        p.vx = (p.vx + (r.x - p.x) * raide) * 0.72; p.vy = (p.vy + (r.y - p.y) * raide - this.poids) * 0.72;
+        p.x += p.vx; p.y += p.vy;
+        // longueur du maillon tenue
+        const dx = p.x - prec.x, dy = p.y - prec.y, d = Math.hypot(dx, dy) || 1;
+        p.x = prec.x + (dx / d) * longueur; p.y = prec.y + (dy / d) * longueur;
+        prec = p;
+      }
+    }
+    return [ancre, ...this.pts.map((p) => ({ x: p.x, y: p.y }))];
+  }
+}
 
 export interface FigurePerso {
   groupe: THREE.Group;
@@ -31,7 +66,11 @@ export interface FigurePerso {
 
 /** Chaînes d'os visées sur le squelette de `anim.ts` : os du GLB, son enfant, joints de départ et d'arrivée. */
 interface Chaine { os: string; enfant: string; de: Joint; vers: Joint; z: number }
-interface DefPeau { url: string; bassin: string; tete: string; debout?: { arriere: string[]; avant: string[] }; chaines: Chaine[] }
+interface DefPeau {
+  url: string; bassin: string; tete: string;
+  /** os allongés le long de leur axe (et leurs descendants avec eux) : proportions plus humaines */
+  etire?: Record<string, number>; debout?: { arriere: string[]; avant: string[]; pattes: string[] }; chaines: Chaine[];
+}
 
 const CHAINE = (os: string, enfant: string, de: Joint, vers: Joint, z = 0): Chaine => ({ os, enfant, de, vers, z });
 const PEAUX: Partial<Record<IdPerso, DefPeau>> = {
@@ -46,15 +85,19 @@ const PEAUX: Partial<Record<IdPerso, DefPeau>> = {
     ],
   },
   tigre: {
-    // tigre bipède (comme les bots du Battle Royale) : pattes arrière = jambes, pattes avant = bras
-    url: "/tigre/tigre.glb", bassin: "Bone001_02", tete: "Bone017_00",
-    debout: { arriere: ["Bone026_014", "Bone006_04"], avant: ["Bone023_027", "Bone003_018"] },
+    // tigre bipède (comme les bots du Battle Royale) : pattes arrière = jambes, pattes avant = bras. Le bassin est l'origine des
+    // hanches (et non les lombaires, au milieu de l'échine : le tigre s'asseyait dans le sol) ; la cuisse est le fémur (hanche →
+    // genou), le tibia va du genou à la cheville en gardant le pli du jarret
+    url: "/tigre/tigre.glb", bassin: "Bone025_013", tete: "Bone017_00",
+    // déformé exprès : jambes allongées de moitié, bras d'un quart, pour une silhouette de bipède
+    etire: { Bone025_013: 1.55, Bone005_03: 1.55, Bone022_026: 1.25, Bone002_017: 1.25 },
+    debout: { arriere: ["Bone026_014", "Bone006_04"], avant: ["Bone023_027", "Bone003_018"], pattes: ["Bone028_016", "Bone008_06", "Bone024_028", "Bone004_019"] },
     chaines: [
       CHAINE("Bone015_020", "Bone017_00", "cou", "tete"),
       CHAINE("Bone022_026", "Bone023_027", "epauleD", "coudeD", 1), CHAINE("Bone023_027", "Bone024_028", "coudeD", "mainD", 1),
       CHAINE("Bone002_017", "Bone003_018", "epauleG", "coudeG", -1), CHAINE("Bone003_018", "Bone004_019", "coudeG", "mainG", -1),
-      CHAINE("Bone026_014", "Bone027_015", "hancheD", "genouD", 1), CHAINE("Bone027_015", "Bone028_016", "genouD", "piedD", 1),
-      CHAINE("Bone006_04", "Bone007_05", "hancheG", "genouG", -1), CHAINE("Bone007_05", "Bone008_06", "genouG", "piedG", -1),
+      CHAINE("Bone025_013", "Bone026_014", "hancheD", "genouD", 1), CHAINE("Bone026_014", "Bone028_016", "genouD", "piedD", 1),
+      CHAINE("Bone005_03", "Bone006_04", "hancheG", "genouG", -1), CHAINE("Bone006_04", "Bone008_06", "genouG", "piedG", -1),
     ],
   },
 };
@@ -69,6 +112,9 @@ class Peau {
   private repos = new Map<THREE.Bone, THREE.Quaternion>();
   pret = false;
   private echelle = 1;
+  private mats: THREE.MeshBasicMaterial[] = [];
+  private base = new THREE.Color();
+  private blanc = new THREE.Color(2.4, 2.4, 2.4);
   constructor(private def: DefPeau, parent: THREE.Group, couleur: number) {
     const charger = def.url.includes("macron")
       ? import("../macron3d/modele").then((m) => m.chargerModele())
@@ -84,9 +130,19 @@ class Peau {
         const sk = o as THREE.SkinnedMesh;
         if (sk.isSkinnedMesh) {
           sk.frustumCulled = false;
-          sk.material = new THREE.MeshBasicMaterial({ color: new THREE.Color(couleur).multiplyScalar(0.55), wireframe: true, transparent: true, opacity: 0.35, depthWrite: false });
+          // modèle plein avec sa texture d'origine, sans éclairage, à peine teinté de la couleur du joueur (deux Tigres se distinguent),
+          // opaque et hors du halo du bloom (une fourrure claire sature l'écran)
+          const origine = (Array.isArray(sk.material) ? sk.material[0] : sk.material) as THREE.MeshStandardMaterial;
+          const teinte = new THREE.Color(0xffffff).lerp(new THREE.Color(couleur), 0.22);
+          if (!origine.map && origine.color) teinte.multiply(origine.color);
+          const mat = new THREE.MeshBasicMaterial({ map: origine.map ?? null, color: teinte });
+          sansHalo(mat);
+          this.base.copy(mat.color);
+          this.mats.push(mat);
+          sk.material = mat;
         }
       });
+      for (const [nom, k] of Object.entries(def.etire ?? {})) { const b = this.trouver(nom); if (b) b.scale.y *= k; }
       this.racine.add(copie);
       parent.add(this.racine);
       this.pret = !!this.trouver(def.bassin) && !!this.trouver(def.tete);
@@ -99,7 +155,23 @@ class Peau {
     return undefined;
   }
   private monde(b: THREE.Bone): THREE.Vector3 { b.updateWorldMatrix(true, false); return new THREE.Vector3().setFromMatrixPosition(b.matrixWorld); }
-  /** Pose la peau dans le repère du MONDE (pas sous le groupe miroir du perso : une échelle négative fausse les quaternions). */
+  /** Oriente l'os pour que le segment os → enfant prenne la direction `cible` (monde, normée). */
+  private viser(os: THREE.Bone, enfant: THREE.Bone, cible: THREE.Vector3): void {
+    const reposDir = this.monde(enfant).sub(this.monde(os)).normalize();
+    const mondeQ = new THREE.Quaternion(), parentQ = new THREE.Quaternion();
+    os.getWorldQuaternion(mondeQ);
+    mondeQ.premultiply(new THREE.Quaternion().setFromUnitVectors(reposDir, cible));
+    (os.parent ?? this.racine).getWorldQuaternion(parentQ);
+    os.quaternion.copy(parentQ.invert().multiply(mondeQ));
+    os.updateWorldMatrix(false, true);
+  }
+  /**
+   * Pose la peau dans le repère du MONDE (pas sous le groupe miroir du perso : une échelle négative fausse les quaternions).
+   * Le modèle n'a pas les proportions du squelette de `anim.ts` : il est mis à l'échelle sur sa hauteur totale (jambes + buste), son
+   * bassin est remonté ou descendu d'autant que ses jambes sont plus longues ou plus courtes, et bras et jambes sont résolus par une
+   * cinématique inverse à deux os avec SES longueurs vers les mains et les pieds de la pose : les pieds sont posés sur le sol, jamais
+   * dessous, et les mains sont là où la pose les met (arme, hitbox).
+   */
   poser(p: Pose, e: EtatAffiche, H: number): void {
     if (!this.pret) return;
     for (const [b, q] of this.repos) b.quaternion.copy(q);
@@ -107,42 +179,83 @@ class Peau {
     r.position.set(0, 0, 0); r.quaternion.identity(); r.scale.setScalar(1);
     r.updateWorldMatrix(true, true);
     const bassin = this.trouver(this.def.bassin)!, tete = this.trouver(this.def.tete)!;
+    // mesures au repos : buste (bassin → tête), jambe (hanche → genou → pied), hauteur de la cheville
     const hRepos = this.monde(bassin).distanceTo(this.monde(tete));
-    this.echelle = hRepos > 1e-6 ? (0.5 * H) / hRepos : 1;
+    const cuisse = this.def.chaines.find((c) => c.vers === "genouD"), tibia = this.def.chaines.find((c) => c.vers === "piedD");
+    const oc = cuisse && this.trouver(cuisse.os), og = tibia && this.trouver(tibia.os), op = tibia && this.trouver(tibia.enfant);
+    const jambe = oc && og && op ? this.monde(oc).distanceTo(this.monde(og)) + this.monde(og).distanceTo(this.monde(op)) : hRepos;
+    this.echelle = hRepos + jambe > 1e-6 ? (0.97 * H) / (hRepos + jambe) : 1;
+    const semelle = this.def.debout || !op ? 0.04 * H : Math.min(0.08 * H, Math.max(0, this.monde(op).y * this.echelle));
     r.scale.setScalar(this.echelle);
     r.updateWorldMatrix(true, true);
-    // orientation : le tigre se dresse (pattes arrière → pattes avant à la verticale), puis tout le monde regarde vers `dir`
+    // orientation : le corps suit le buste de la pose (du bassin au cou : il penche, culbute et se couche avec elle), le ventre tourné
+    // vers l'adversaire. Le tigre se dresse : son échine (pattes arrière → pattes avant) prend la place du buste.
+    const bx = (p.j.cou.x - p.j.bassin.x) * e.dir, by = p.j.cou.y - p.j.bassin.y, bn = Math.hypot(bx, by) || 1;
+    const buste = new THREE.Vector3(bx / bn, by / bn, 0);
     if (this.def.debout) {
       const moy = (noms: string[]) => noms.map((n) => this.trouver(n)).filter((b): b is THREE.Bone => !!b)
         .reduce((s, b) => s.add(this.monde(b)), new THREE.Vector3()).multiplyScalar(1 / Math.max(1, noms.length));
-      const axe = moy(this.def.debout.avant).sub(moy(this.def.debout.arriere)).normalize();
-      r.quaternion.setFromUnitVectors(axe, new THREE.Vector3(0, 1, 0));
-      r.updateWorldMatrix(true, true);
-      const nez = this.monde(tete).sub(this.monde(this.trouver("Bone015_020") ?? tete));
-      const lacet = Math.atan2(nez.x, nez.z);
-      r.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (e.dir > 0 ? Math.PI / 2 : -Math.PI / 2) - lacet));
-    } else r.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), e.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+      const arriere = moy(this.def.debout.arriere), avant = moy(this.def.debout.avant);
+      const axe = avant.clone().sub(arriere).normalize();
+      // ventre au repos : des épaules et des hanches vers les quatre pattes
+      const pattes = moy(this.def.debout.pattes).sub(avant.clone().add(arriere).multiplyScalar(0.5));
+      const q1 = new THREE.Quaternion().setFromUnitVectors(axe, buste);
+      const ventre = pattes.applyQuaternion(q1);
+      ventre.addScaledVector(buste, -ventre.dot(buste)).normalize();
+      // le ventre vise devant le perso, perpendiculaire au buste dans le plan du jeu
+      const devant = new THREE.Vector3(buste.y * e.dir, -buste.x * e.dir, 0);
+      const tour = Math.atan2(buste.dot(new THREE.Vector3().crossVectors(ventre, devant)), ventre.dot(devant));
+      r.quaternion.copy(q1).premultiply(new THREE.Quaternion().setFromAxisAngle(buste, tour));
+    } else {
+      r.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), e.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+      r.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), buste));
+    }
     r.updateWorldMatrix(true, true);
     const versMonde = (j: P2, z = 0) => new THREE.Vector3(e.x + j.x * e.dir, e.y + j.y, z);
-    r.position.copy(versMonde(p.j.bassin).sub(this.monde(bassin)));
+    // bassin : à la hauteur de la pose, corrigée du rapport entre la jambe du modèle et celle de la pose (0,5 H), depuis le pied le plus bas
+    const k = (jambe * this.echelle) / (0.5 * H), bas = Math.min(p.j.piedD.y, p.j.piedG.y);
+    const cibleBassin = versMonde({ x: p.j.bassin.x, y: bas + (p.j.bassin.y - bas) * k + semelle });
+    r.position.copy(cibleBassin.sub(this.monde(bassin)));
     r.updateWorldMatrix(true, true);
-    const parentQ = new THREE.Quaternion(), mondeQ = new THREE.Quaternion();
+    const faites = new Set<Chaine>();
+    for (const haut of this.def.chaines) {
+      // membre à deux os (bras, jambe) : cinématique inverse vers la main ou le pied de la pose
+      const bas2 = this.def.chaines.find((c) => c.de === haut.vers && (c.vers.startsWith("main") || c.vers.startsWith("pied")));
+      if (!bas2 || faites.has(haut)) continue;
+      const o1 = this.trouver(haut.os), o2 = this.trouver(bas2.os), o3 = this.trouver(bas2.enfant);
+      if (!o1 || !o2 || !o3) continue;
+      faites.add(haut); faites.add(bas2);
+      const z = haut.z * 0.08 * H, jambeIk = bas2.vers.startsWith("pied");
+      const o = this.monde(o1), l1 = o.distanceTo(this.monde(o2)), l2 = this.monde(o2).distanceTo(this.monde(o3));
+      const t = versMonde(p.j[bas2.vers], z);
+      if (jambeIk) t.y += semelle;
+      const d = t.clone().sub(o), n = d.length() || 1e-6, u = d.clone().multiplyScalar(1 / n);
+      const dist = Math.max(Math.abs(l1 - l2) + 1e-4, Math.min((l1 + l2) * 0.999, n));
+      const a = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+      // le coude ou le genou plie du côté où la pose le plie
+      const perp = new THREE.Vector3(-u.y, u.x, 0);
+      if (perp.lengthSq() < 1e-9) perp.set(1, 0, 0); else perp.normalize();
+      const milieu = versMonde(p.j[haut.vers], z).sub(versMonde(p.j[haut.de], z));
+      const cote = milieu.dot(perp) >= 0 ? 1 : -1;
+      const genou = o.clone().addScaledVector(u, a).addScaledVector(perp, h * cote);
+      this.viser(o1, o2, genou.sub(o).normalize());
+      const o2m = this.monde(o2);
+      this.viser(o2, o3, t.sub(o2m).normalize());
+    }
     for (const c of this.def.chaines) {
+      if (faites.has(c)) continue;
       const os = this.trouver(c.os), enfant = this.trouver(c.enfant);
       if (!os || !enfant) continue;
-      const a = this.monde(os), b = this.monde(enfant);
-      const reposDir = b.sub(a).normalize();
       const cible = versMonde(p.j[c.vers], c.z * 0.08 * H).sub(versMonde(p.j[c.de], c.z * 0.08 * H));
       if (cible.lengthSq() < 1e-9) continue;
-      cible.normalize();
-      os.getWorldQuaternion(mondeQ);
-      mondeQ.premultiply(new THREE.Quaternion().setFromUnitVectors(reposDir, cible));
-      (os.parent ?? r).getWorldQuaternion(parentQ);
-      os.quaternion.copy(parentQ.invert().multiply(mondeQ));
-      os.updateWorldMatrix(false, true);
+      this.viser(os, enfant, cible.normalize());
     }
   }
   set visible(v: boolean) { this.racine.visible = v; }
+  /** Éclat blanc (coup reçu, charge). */
+  flash(k: number): void { for (const m of this.mats) m.color.copy(this.base).multiplyScalar(1 + 1.6 * k).lerp(this.blanc, k * 0.3); }
+  /** Libère les matériaux de la peau (les textures restent au modèle partagé). */
+  dispose(): void { for (const m of this.mats) m.dispose(); this.racine.removeFromParent(); }
 }
 
 export function creerFigure(perso: IdPerso, couleur: number, parent: THREE.Object3D): FigurePerso {
@@ -159,6 +272,11 @@ export function creerFigure(perso: IdPerso, couleur: number, parent: THREE.Objec
   groupe.add(corps);
   const defPeau = PEAUX[perso];
   const peau = defPeau ? new Peau(defPeau, parent as THREE.Group, couleur) : null;
+
+  const teinte = new THREE.Color(couleur), blanc = new THREE.Color(0xffffff);
+  // accessoires à ressort
+  const queue = new ChaineRessort(5, 0.3, 0.02), cravate = new ChaineRessort(3, 0.4, 0.05), tablier = new ChaineRessort(2, 0.4, 0.05);
+  const toque = new ChaineRessort(1, 0.35, 0), meches = [new ChaineRessort(3, 0.3, 0.05), new ChaineRessort(3, 0.24, 0.05), new ChaineRessort(3, 0.36, 0.05)];
 
   let n = 0;
   const seg = (a: P2, b: P2, za = 0, zb = za) => {
@@ -189,42 +307,63 @@ export function creerFigure(perso: IdPerso, couleur: number, parent: THREE.Objec
         for (const [a, b, cote] of OS) seg(p.j[a], p.j[b], cote * 0.08 * H);
         cercle(p.j.tete, 0.07 * H);
       }
+      mat.color.copy(teinte).lerp(blanc, e.flash);
+      peau?.flash(e.flash);
       const t = p.j.tete, cou = p.j.cou;
       const z0 = 0.09 * H;
+      // repère du perso ↔ monde (le groupe est en miroir quand le perso regarde à gauche)
+      const monde = (q: P2): P2 => ({ x: e.x + q.x * e.dir, y: e.y + q.y });
+      const local = (q: P2): P2 => ({ x: (q.x - e.x) * e.dir, y: q.y - e.y });
+      /** Chaîne dessinée depuis `ancre` (repère du perso), au repos dans la direction (dx, dy) par maillon. */
+      const chaine = (c: ChaineRessort, ancre: P2, dx: number, dy: number, z: number, courbe = 0): P2[] => {
+        const l = Math.hypot(dx, dy);
+        const pts = c.maj(e.frame, monde(ancre), (i) => monde({ x: ancre.x + dx * i, y: ancre.y + dy * i + courbe * i * i }), l).map(local);
+        for (let i = 0; i < pts.length - 1; i++) seg(pts[i], pts[i + 1], z);
+        return pts;
+      };
+      // buste du perso : direction du bassin vers le cou (les accessoires suivent le corps qui penche ou culbute)
+      const hx = cou.x - p.j.bassin.x, hy = cou.y - p.j.bassin.y, hn = Math.hypot(hx, hy) || 1, ux = hx / hn, uy = hy / hn;
       switch (perso) {
         case "tigre": {
           if (!avecPeau) {
             seg({ x: t.x - 0.04 * H, y: t.y + 0.05 * H }, { x: t.x - 0.02 * H, y: t.y + 0.11 * H });
             seg({ x: t.x + 0.04 * H, y: t.y + 0.05 * H }, { x: t.x + 0.02 * H, y: t.y + 0.11 * H });
           }
-          // queue à ressort
-          let q = p.j.bassin;
-          for (let i = 1; i <= 4; i++) {
-            const w = Math.sin(e.frame * 0.12 - i * 0.6) * 0.04 * H * i;
-            const nq = { x: p.j.bassin.x - 0.1 * H * i, y: p.j.bassin.y - 0.05 * H + w + 0.04 * H * i };
-            seg(q, nq, -z0);
-            q = nq;
-          }
+          // queue : part vers l'arrière, remonte, ondule
+          const o = Math.sin(e.frame * 0.12) * 0.004 * H;
+          chaine(queue, { x: p.j.bassin.x - ux * 0.02 * H, y: p.j.bassin.y - uy * 0.02 * H }, -0.085 * H, -0.012 * H + o, -z0, 0.012 * H);
           break;
         }
         case "elsa":
-          seg(p.j.torse, { x: p.j.bassin.x + 0.06 * H, y: p.j.bassin.y - 0.12 * H }, z0);
+          // tablier : pend devant le bassin
+          seg(p.j.torse, { x: p.j.bassin.x + 0.05 * H, y: p.j.bassin.y }, z0);
+          chaine(tablier, { x: p.j.bassin.x + 0.05 * H, y: p.j.bassin.y }, 0.012 * H, -0.085 * H, z0);
           break;
         case "mijote": case "trefle": {
+          // toque : sa base tient à la tête, son sommet bouffant penche avec du retard
           const haut = perso === "mijote" ? 0.16 * H : 0.1 * H;
-          seg({ x: t.x - 0.06 * H, y: t.y + 0.06 * H }, { x: t.x - 0.06 * H, y: t.y + 0.06 * H + haut });
-          seg({ x: t.x + 0.06 * H, y: t.y + 0.06 * H }, { x: t.x + 0.06 * H, y: t.y + 0.06 * H + haut });
-          cercle({ x: t.x, y: t.y + 0.06 * H + haut }, 0.08 * H, 0, 8);
+          const base = { x: t.x + ux * 0.06 * H, y: t.y + uy * 0.06 * H };
+          const [, sommet] = toque.maj(e.frame, monde(base), () => monde({ x: base.x + ux * haut, y: base.y + uy * haut }), haut).map(local);
+          const nx = -uy * 0.06 * H, ny = ux * 0.06 * H;
+          seg({ x: base.x - nx, y: base.y - ny }, { x: sommet.x - nx, y: sommet.y - ny });
+          seg({ x: base.x + nx, y: base.y + ny }, { x: sommet.x + nx, y: sommet.y + ny });
+          seg({ x: base.x - nx, y: base.y - ny }, { x: base.x + nx, y: base.y + ny });
+          cercle(sommet, 0.08 * H, 0, 8);
           break;
         }
-        case "durif":
-          for (let i = 0; i < 4; i++) seg({ x: t.x - 0.03 * H + i * 0.01 * H, y: t.y + 0.05 * H }, { x: t.x - 0.1 * H - i * 0.01 * H, y: cou.y - 0.12 * H });
-          seg({ x: t.x + 0.03 * H, y: t.y - 0.05 * H }, { x: t.x + 0.02 * H, y: cou.y - 0.1 * H });
-          seg({ x: t.x - 0.01 * H, y: t.y - 0.05 * H }, { x: t.x - 0.02 * H, y: cou.y - 0.12 * H });
-          cercle({ x: t.x, y: t.y + 0.14 * H }, 0.09 * H, 0, 14);
+        case "durif": {
+          // cheveux longs et barbe : trois mèches à ressort, halo au-dessus de la tête
+          const dos = { x: t.x - 0.05 * H, y: t.y + 0.03 * H };
+          chaine(meches[0], dos, -0.02 * H, -0.075 * H, -z0);
+          chaine(meches[1], { x: dos.x + 0.025 * H, y: dos.y + 0.02 * H }, -0.03 * H, -0.08 * H, -z0);
+          chaine(meches[2], { x: t.x + 0.03 * H, y: t.y - 0.05 * H }, 0.004 * H, -0.045 * H, z0);
+          const pouls = 1 + Math.sin(e.frame * 0.08) * 0.06;
+          cercle({ x: t.x + ux * 0.14 * H, y: t.y + uy * 0.14 * H }, 0.09 * H * pouls, 0, 14);
           break;
+        }
         case "macron":
-          seg(cou, { x: (cou.x + p.j.bassin.x) / 2 + 0.03 * H, y: (cou.y + p.j.bassin.y) / 2 }, z0);
+          // cravate : flotte derrière lui quand il court
+          chaine(cravate, { x: cou.x + 0.02 * H, y: cou.y - 0.02 * H }, 0.01 * H, -0.075 * H, z0);
           break;
       }
       if (p.arme) {
@@ -244,7 +383,7 @@ export function creerFigure(perso: IdPerso, couleur: number, parent: THREE.Objec
     dispose() {
       geo.dispose();
       mat.dispose();
-      peau?.racine.removeFromParent();
+      peau?.dispose();
       groupe.removeFromParent();
     },
   };
