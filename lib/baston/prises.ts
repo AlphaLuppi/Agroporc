@@ -25,8 +25,11 @@ export const PRISES = {
 
 const GRABS = new Set(["grab", "dashGrab"]);
 
-/** Boîte de prise active (cercle) du perso, ou null. */
-export function boitePrise(e: EtatPerso): { x: number; y: number; r: number } | null {
+/**
+ * Boîte de prise active du perso, ou null : une capsule horizontale qui part du corps (`x0`) et va jusqu'au bout de la portée (`x`),
+ * de rayon `r`. Un adversaire collé est saisi comme un adversaire au bout de la main (un seul cercle au bout ratait les persos collés).
+ */
+export function boitePrise(e: EtatPerso): { x: number; y: number; r: number; x0: number } | null {
   if (e.action !== "coup" || !GRABS.has(e.coup) || !e.auSol) return null;
   const c = coupDe(e);
   if (!c?.prise || e.gele) return null;
@@ -34,7 +37,7 @@ export function boitePrise(e: EtatPerso): { x: number; y: number; r: number } | 
   if (f < c.prise[0] || f > c.prise[1]) return null;
   const A = persoDe(e).attributs;
   const [dx, r] = e.coup === "dashGrab" ? A.prise.dash : e.sp2 === 2 ? A.prise.pivot : A.prise.sol;
-  return { x: e.x + e.dir * dx, y: e.y + A.hauteurEcb * PRISES.hauteur, r };
+  return { x: e.x + e.dir * dx, y: e.y + A.hauteurEcb * PRISES.hauteur, r, x0: e.x + e.dir * Math.min(dx, A.largeurEcb * 0.5) };
 }
 
 const distSeg = (px: number, py: number, x1: number, y1: number, x2: number, y2: number): number => {
@@ -54,7 +57,13 @@ export function collecterPrises(persos: readonly EtatPerso[], regles: ReglesComb
       if (v === a || !v.auSol || estIntangible(v) || v.tenuPar >= 0 || v.tient >= 0) continue;
       if (v.action === "elimine" || v.action === "respawn") continue;
       if (memeEquipe(a, v, regles) && !regles.tirAllie) continue;
-      if (!hurtboxesMonde(v).some((h) => distSeg(b.x, b.y, h.x1, h.y1, h.x2, h.y2) <= b.r + h.rayon)) continue;
+      // capsule contre capsule : points de l'axe de la prise espacés de moins d'un rayon
+      const n = Math.max(1, Math.ceil(Math.abs(b.x - b.x0) / (b.r * 0.5)));
+      const touche = (h: { x1: number; y1: number; x2: number; y2: number; rayon: number }) => {
+        for (let i = 0; i <= n; i++) if (distSeg(b.x0 + ((b.x - b.x0) * i) / n, b.y, h.x1, h.y1, h.x2, h.y2) <= b.r + h.rayon) return true;
+        return false;
+      };
+      if (!hurtboxesMonde(v).some(touche)) continue;
       const d = Math.abs(v.x - a.x);
       if (d < dMin || (d === dMin && meilleur && v.port < meilleur.port)) { dMin = d; meilleur = v; }
     }

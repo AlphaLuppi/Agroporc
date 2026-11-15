@@ -177,3 +177,24 @@ describe("choix du spécial", () => {
     expect(lancer(0, 0)).toBe("neutralB");
   });
 });
+
+describe("prises", () => {
+  const essayer = (id: IdPerso, d: number) => {
+    const a = creerEtatPerso(PERSOS[id], 0, { x: 0, y: 0 }, 1), v = creerEtatPerso(PERSOS.macron, 1, { x: d, y: 0 }, -1);
+    a.sol = 0; v.sol = 0;
+    let prec = [entreeNulle(), entreeNulle()];
+    for (let f = 0; f < 30; f++) {
+      const en = [f === 0 ? { ...entreeNulle(), b: BOUTON.Z } : entreeNulle(), entreeNulle()];
+      pasCombat([a, v], en, prec, STAGES.parking, { equipes: false, tirAllie: true });
+      prec = en;
+      if (v.action === "tenu") return true;
+    }
+    return false;
+  };
+  it("chaque perso saisit un adversaire collé comme un adversaire au bout de sa portée", () => {
+    for (const id of ["kirk", "elsa", "mijote", "durif", "trefle", "macron"] as IdPerso[]) {
+      const [dx] = PERSOS[id].attributs.prise.sol;
+      for (const d of [6, 9, Math.max(9, dx)]) expect(essayer(id, d), `${id} à ${d}`).toBe(true);
+    }
+  });
+});
