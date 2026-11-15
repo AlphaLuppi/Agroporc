@@ -38,8 +38,13 @@ process.on("SIGTERM", () => { arreter(); process.exit(0); });
 let url = process.env.BASTON_URL;
 if (!url) {
   url = `http://localhost:${port}`;
-  console.log(`Démarrage du site sur ${url}…`);
-  lancer(process.execPath, [join(RACINE, "node_modules/next/dist/bin/next"), "dev", "-p", String(port)], RACINE, "site");
+  // un site répond déjà sur ce port (autre `next dev` resté ouvert) : on s'en sert au lieu d'en lancer un second
+  const dejaLa = await fetch(`${url}/api`).then((r) => r.status < 500, () => false);
+  if (dejaLa) console.log(`Site déjà lancé sur ${url} : je l'utilise.`);
+  else {
+    console.log(`Démarrage du site sur ${url}…`);
+    lancer(process.execPath, [join(RACINE, "node_modules/next/dist/bin/next"), "dev", "-p", String(port)], RACINE, "site");
+  }
 }
 if (enLigne) {
   console.log("Démarrage de serveur-fps (ws://localhost:8787)…");
