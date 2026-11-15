@@ -7,7 +7,7 @@ import { ID_PERSOS, type IdPerso } from "./types";
 export interface FichePerso { id: IdPerso; nom: string; sousTitre: string; victoire: string }
 
 export const FICHES: Readonly<Record<IdPerso, FichePerso>> = {
-  kirk: { id: "kirk", nom: "Charlie Kirk", sousTitre: "Une table, un micro, un avis sur tout. Rapide, bavard, léger.", victoire: "Prove me wrong." },
+  kirk: { id: "kirk", nom: "Charlie Kirk", sousTitre: "Un avis sur tout, et il compte bien te convaincre. Rapide, bavard, léger.", victoire: "Prove me wrong." },
   elsa: { id: "elsa", nom: "Elsa", sousTitre: "Du Truck Muche. Elle sert, elle lance, elle ne rend pas la monnaie.", victoire: "Formule du jour !" },
   mijote: { id: "mijote", nom: "Le chef de La Mijote", sousTitre: "Pas de plat du jour. Mais une cocotte en fonte.", victoire: "Y a que la carte." },
   durif: { id: "durif", nom: "Sylvain Durif", sousTitre: "Le Grand Monarque. Flotte, arrache des carottes, plane en cape blanche.", victoire: "Je suis le Christ cosmique." },

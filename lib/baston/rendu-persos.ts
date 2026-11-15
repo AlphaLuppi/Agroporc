@@ -68,9 +68,11 @@ export interface FigurePerso {
 
 /** Nom d'os comparé sans le suffixe numérique ni le préfixe Mixamo (« mixamorig:Hips_3 » → « Hips »). */
 const memeNom = (nom: string, cle: string) => nom.replace(/_\d+$/, "").replace(/^mixamorig:?/, "") === cle;
+/** three retire les points des noms de nœuds (`PropertyBinding.sanitizeNodeName`) : « LowerLeg.R » devient « LowerLegR ». */
+const sansPoint = (n: string) => n.replace(/[.\s\[\]:/]/g, "");
 
-/** Peau GLB posée par visée des os. */
-class Peau {
+/** Peau GLB posée par visée des os. `charger` remplace le chargement par url (tests). */
+export class Peau {
   racine = new THREE.Group();
   private os = new Map<string, THREE.Bone>();
   private repos = new Map<THREE.Bone, THREE.Quaternion>();
@@ -80,11 +82,13 @@ class Peau {
   private mats: (THREE.MeshBasicMaterial | THREE.MeshStandardMaterial)[] = [];
   private bases: THREE.Color[] = [];
   private blanc = new THREE.Color(2.4, 2.4, 2.4);
-  constructor(private def: DefPeau, parent: THREE.Group, couleur: number) {
-    const charger: Promise<THREE.Object3D> = def.url.startsWith("/baston/")
+  /** ensemble chargé : `pret` passe à vrai (tests) */
+  charge: Promise<void>;
+  constructor(private def: DefPeau, parent: THREE.Group, couleur: number, chargeur?: Promise<THREE.Object3D>) {
+    const charger: Promise<THREE.Object3D> = chargeur ?? (def.url.startsWith("/baston/")
       ? import("./modeles").then((m) => m.chargerModeleBaston(def.url))
-      : import("../macron3d/modele").then((m) => m.chargerModele()).then((m) => m.scene);
-    charger.then((scene) => {
+      : import("../macron3d/modele").then((m) => m.chargerModele()).then((m) => m.scene));
+    this.charge = charger.then((scene) => {
       const copie = clonerSquelette(scene);
       // le pack Quaternius garde ses nœuds dans une pose d'animation : on repart de la pose de liaison
       copie.traverse((o) => { const sk = o as THREE.SkinnedMesh; if (sk.isSkinnedMesh) sk.skeleton.pose(); });
@@ -103,7 +107,8 @@ class Peau {
           if (caches.has(origine.name)) { sk.visible = false; return; }
           // teinte de la couleur du joueur, légère (deux joueurs du même perso se distinguent) ; opaque et hors du halo du bloom
           const propre = def.couleurs?.[origine.name];
-          const teinte = new THREE.Color(0xffffff).lerp(new THREE.Color(couleur), 0.22);
+          // (pack : teinte plus marquée, sinon deux clones du même perso se confondent sur un costume sombre)
+          const teinte = new THREE.Color(0xffffff).lerp(new THREE.Color(couleur), def.eclaire ? 0.38 : 0.22);
           if (propre !== undefined) teinte.multiply(new THREE.Color(propre));
           else if (!origine.map && origine.color) teinte.multiply(origine.color);
           // modèle du site (Macron) : texture d'origine sans éclairage ; pack : facettes éclairées
@@ -123,10 +128,21 @@ class Peau {
     }).catch(() => { this.pret = false; });
   }
   private trouver(cle: string): THREE.Bone | undefined {
-    const direct = this.os.get(cle);
+    const direct = this.os.get(cle) ?? this.os.get(sansPoint(cle));
     if (direct) return direct;
     for (const [n, b] of this.os) if (memeNom(n, cle)) return b;
     return undefined;
+  }
+  private estDescendant(b: THREE.Object3D, ancetre: THREE.Object3D): boolean {
+    for (let o = b.parent; o; o = o.parent) if (o === ancetre) return true;
+    return false;
+  }
+  /** Place l'os à une position du monde, dans le repère de son parent. */
+  private placerMonde(b: THREE.Bone, p: THREE.Vector3): void {
+    const parent = b.parent ?? this.racine;
+    parent.updateWorldMatrix(true, false);
+    b.position.copy(parent.worldToLocal(p.clone()));
+    b.updateWorldMatrix(false, true);
   }
   private monde(b: THREE.Bone): THREE.Vector3 { b.updateWorldMatrix(true, false); return new THREE.Vector3().setFromMatrixPosition(b.matrixWorld); }
   /** Oriente l'os pour que le segment os → enfant prenne la direction `cible` (monde, normée). */
@@ -213,17 +229,17 @@ class Peau {
       const milieu = versMonde(p.j[haut.vers], z).sub(versMonde(p.j[haut.de], z));
       const cote = milieu.dot(perp) >= 0 ? 1 : -1;
       const genou = o.clone().addScaledVector(u, a).addScaledVector(perp, h * cote);
+      // bout du membre hors de la chaîne (pieds du pack Quaternius, rattachés à la racine) : il ne suit pas la cuisse, on le fait suivre
+      // avant de viser le tibia, sinon la visée part d'une direction fausse dès que le genou plie
+      const detache = !this.estDescendant(o3, o2);
+      const decalage = detache ? o2.worldToLocal(this.monde(o3)) : null;
       this.viser(o1, o2, genou.sub(o).normalize());
+      if (decalage) this.placerMonde(o3, o2.localToWorld(decalage));
       const o2m = this.monde(o2);
       const dir3 = t.sub(o2m).normalize();
       this.viser(o2, o3, dir3);
-      // pied hors de la chaîne (pack Quaternius) : posé au bout du tibia, dans le repère de son parent
-      if (o3 === this.trouver(this.def.pieds?.D ?? "") || o3 === this.trouver(this.def.pieds?.G ?? "")) {
-        const bout = o2m.addScaledVector(dir3, l2);
-        (o3.parent ?? this.racine).updateWorldMatrix(true, false);
-        o3.position.copy((o3.parent ?? this.racine).worldToLocal(bout));
-        o3.updateWorldMatrix(false, true);
-      }
+      // puis posé au bout du tibia
+      if (detache) this.placerMonde(o3, o2m.addScaledVector(dir3, l2));
     }
     for (const c of this.def.chaines) {
       if (faites.has(c)) continue;
@@ -235,6 +251,10 @@ class Peau {
     }
   }
   set visible(v: boolean) { this.racine.visible = v; }
+  /** Transparence (intangibilité qui clignote), 1 = opaque. */
+  opacite(v: number): void {
+    for (const m of this.mats) { const t = v < 1; if (m.transparent !== t) { m.transparent = t; m.needsUpdate = true; } m.opacity = v; }
+  }
   /** Éclat blanc (coup reçu, charge). */
   flash(k: number): void { this.mats.forEach((m, i) => m.color.copy(this.bases[i]).multiplyScalar(1 + 1.6 * k).lerp(this.blanc, k * 0.3)); }
   /** Libère les matériaux de la peau (les textures restent au modèle partagé). */
@@ -283,6 +303,7 @@ export function creerFigure(perso: IdPerso, couleur: number, parent: THREE.Objec
       groupe.position.set(e.x, e.y, 0);
       groupe.scale.set(e.dir, 1, 1);
       mat.opacity = e.intangible && Math.floor(e.frame / 3) % 2 === 0 ? 0.45 : 1;
+      peau?.opacite(mat.opacity);
       const H = e.hauteur;
       const avecPeau = !!peau?.pret;
       n = 0;

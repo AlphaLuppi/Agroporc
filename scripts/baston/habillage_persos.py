@@ -4,16 +4,16 @@
 PERSOS = {
     "kirk": {
         "nom": "Charlie Kirk",
-        "sousTitre": "Une table, un micro, un avis sur tout. Rapide, bavard, léger.",
+        "sousTitre": "Un avis sur tout, et il compte bien te convaincre. Rapide, bavard, léger.",
         "lore": {
             "provocation": "Pose sa pancarte : « Change my mind. »",
             "victoire": "Prove me wrong.",
-            "entree": "Arrive avec sa table pliante et son micro.",
+            "entree": "Arrive pancarte en main : « Change my mind. »",
             "bulles": {
                 "fsmash": "Prove me wrong.",
                 "fsmashMacron": "Débat terminé !",
-                "attente": "(installe sa table pliante)",
-                "ko": "Je… reviens… au micro…",
+                "attente": "(peaufine son argumentaire)",
+                "ko": "Je demande un droit de réponse !",
                 "downB": "Droit de réponse !",
                 "lasso": "On peut en débattre ?"
             }
@@ -21,7 +21,7 @@ PERSOS = {
         "coups": {
             "jab1": "Point d'ordre",
             "jab2": "Point d'ordre bis",
-            "jabRapide": "Tir de questions",
+            "jabRapide": "Avalanche de questions",
             "ftilt": "Index accusateur",
             "utilt": "Main levée",
             "dtilt": "Croche-pied de tribune",
@@ -31,7 +31,7 @@ PERSOS = {
             "dsmash": "Balayage de chaises pliantes",
             "nair": "Tourbillon de tracts",
             "fair": "Pancarte en avant",
-            "bair": "Revers de micro",
+            "bair": "Revers de pancarte",
             "uair": "Effet d'annonce",
             "dair": "Coup de tampon",
             "neutralB": "Question piège",

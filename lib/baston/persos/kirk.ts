@@ -11,7 +11,7 @@ import type { Perso } from "./types";
 export const KIRK: Perso = {
   "id": "kirk",
   "nom": "Charlie Kirk",
-  "sousTitre": "Une table, un micro, un avis sur tout. Rapide, bavard, léger.",
+  "sousTitre": "Un avis sur tout, et il compte bien te convaincre. Rapide, bavard, léger.",
   "base": "Falco",
   "source": "Project+ 3.x : attributs du tableur P+ 3.2 de la communauté ; coups de rukaidata.com (P+/Falco)",
   "attributs": {
@@ -201,7 +201,7 @@ export const KIRK: Perso = {
     },
     "jabRapide": {
       "id": "jabRapide",
-      "nom": "Tir de questions",
+      "nom": "Avalanche de questions",
       "total": 21,
       "hitboxes": [
         {
@@ -1140,7 +1140,7 @@ export const KIRK: Perso = {
     },
     "bair": {
       "id": "bair",
-      "nom": "Revers de micro",
+      "nom": "Revers de pancarte",
       "total": 40,
       "hitboxes": [
         {
@@ -2223,12 +2223,12 @@ export const KIRK: Perso = {
   "lore": {
     "provocation": "Pose sa pancarte : « Change my mind. »",
     "victoire": "Prove me wrong.",
-    "entree": "Arrive avec sa table pliante et son micro.",
+    "entree": "Arrive pancarte en main : « Change my mind. »",
     "bulles": {
       "fsmash": "Prove me wrong.",
       "fsmashMacron": "Débat terminé !",
-      "attente": "(installe sa table pliante)",
-      "ko": "Je… reviens… au micro…",
+      "attente": "(peaufine son argumentaire)",
+      "ko": "Je demande un droit de réponse !",
       "downB": "Droit de réponse !",
       "lasso": "On peut en débattre ?"
     }
