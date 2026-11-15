@@ -108,10 +108,11 @@ DEUX_COTES = {"dsmash", "getupAttaque"}
 AUTOUR = {("Link", "upB"), ("Link", "upBAir")}
 
 
-def autour(hid, H, air):
-    """Position (x, y) d'une hitbox d'un coup qui frappe tout autour : id 0 devant, 1 derrière, 2 au centre, 3 au-dessus."""
+def autour(rang, H, air):
+    """Position (x, y) d'une hitbox d'un coup qui frappe tout autour, selon le RANG de son id parmi ceux du coup (les ids ne
+    commencent pas toujours à 0) : 0 devant, 1 derrière, 2 au centre, 3 au-dessus."""
     y = (0.55 if air else 0.5) * H
-    return [(0.62 * H, y), (-0.62 * H, y), (0.0, y), (0.0, y + 0.35 * H)][min(3, hid)]
+    return [(0.62 * H, y), (-0.62 * H, y), (0.0, y), (0.0, y + 0.35 * H)][min(3, rang)]
 
 EFFETS = {"Normal": "normal", "Fire": "feu", "Electric": "electrique", "Slash": "coupe", "Bury": "planter",
           "Darkness": "tenebres", "Freezing": "glace", "Aura": "normal", "Magic": "normal"}
@@ -283,7 +284,8 @@ def hitboxes(id_coup, base, pages, offset, page, H, compteur):
         x = round(max(-1.8 * H, min(1.8 * H, x)), 2)
         y = round(min(1.5 * H, y), 2)
         if (base, id_coup) in AUTOUR:
-            x, y = (round(v, 2) for v in autour(hid, H, id_coup.endswith("Air")))
+            ids = sorted({int(r["ID"]) for r in page["table"] if r.get("ID", "").isdigit()})
+            x, y = (round(v, 2) for v in autour(ids.index(hid) if hid in ids else hid, H, id_coup.endswith("Air")))
         if id_coup == "nair" or id_coup in ("downB", "downBAir") and base == "Falco":
             x = round(max(-1.8 * H, min(1.8 * H, abs(le_long) * (1 if hid % 2 == 0 else -1))), 2)
         wd = int(row["WDSK"]) if row.get("WDSK") not in (None, "") else (sc["wdsk"] if sc else 0)

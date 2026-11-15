@@ -17,7 +17,7 @@ But : qu'en voyant un coup, on reconnaisse son type de geste (taille, coup par-d
 
 ## Non-objectifs
 
-- Aucun changement du moteur, des frame data, des hitboxes, du réseau ni du protocole (`VERSION_BASTON` reste 1). L'animation est du rendu seulement : `anim.ts` lit l'état du moteur et ne le modifie jamais.
+- Aucun changement du moteur, des frame data, des hitboxes, du réseau ni du protocole (`VERSION_BASTON` reste 1 ; écarts demandés ensuite par le joueur : cf. statut, version passée à 2). L'animation est du rendu seulement : `anim.ts` lit l'état du moteur et ne le modifie jamais.
 - Pas d'animations importées (Mixamo, pack Quaternius, captures de jeux) : poses écrites dans le code.
 - Aucune animation de Nintendo copiée ni reproduite (ni données extraites, ni décalque image par image) : on écrit nos propres poses ; seul le type de geste suit la catégorie du coup.
 - Les animations hors coups (locomotion, saut, coup reçu, culbute, rebord, provocations) ne sont pas refaites, sauf si une famille les réutilise.

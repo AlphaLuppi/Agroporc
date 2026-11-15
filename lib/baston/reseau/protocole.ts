@@ -13,7 +13,7 @@ import type { ResultatMatch } from "../match";
 import type { IdPerso } from "../persos/types";
 import type { IdStage } from "../stages";
 
-export const VERSION_BASTON = 1;
+export const VERSION_BASTON = 2;
 export const CHEMIN_BASTON = "/baston";
 
 export const RESEAU_BASTON = {

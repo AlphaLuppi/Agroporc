@@ -167,7 +167,7 @@ describe("salle", () => {
 
 describe("validation, registre, limiteur", () => {
   it("messages valides et invalides", () => {
-    expect(lireMessageClient('{"t":"bonjour","v":1,"nom":"Alice"}')).toEqual({ t: "bonjour", v: 1, nom: "Alice" });
+    expect(lireMessageClient('{"t":"bonjour","v":2,"nom":"Alice"}')).toEqual({ t: "bonjour", v: 2, nom: "Alice" });
     expect(lireMessageClient('{"t":"perso","perso":"zombie"}')).toBeNull();
     expect(lireMessageClient('{"t":"reglages","reglages":{"stocks":500}}')).toBeNull();
     expect(lireMessageClient("pas du json")).toBeNull();
@@ -246,4 +246,14 @@ describe("simulation réseau", () => {
       for (const c of r.clients) expect(c).toEqual(r.serveur);
     });
   }
+});
+
+describe("version du protocole", () => {
+  it("passe à 2 : le moteur a changé (prise, B haut, tap jump, hitboxes d'Elsa), un client v1 est refusé", async () => {
+    const { VERSION_BASTON } = await import("./protocole");
+    const { versionAcceptee } = await import("./salle");
+    expect(VERSION_BASTON).toBe(2);
+    expect(versionAcceptee(1)).toBe(false);
+    expect(versionAcceptee(2)).toBe(true);
+  });
 });

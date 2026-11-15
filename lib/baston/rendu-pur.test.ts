@@ -241,8 +241,23 @@ describe("animations des coups (familles de gestes)", () => {
     const fin = tours[tours.length - 1];
     expect(Math.abs(Math.cos(fin) - 1)).toBeLessThan(1e-6);
     // hitboxes tout autour d'elle : devant et derrière
-    const xs = PERSOS.elsa.coups.upB.hitboxes.map((h) => h.x);
-    expect(Math.min(...xs)).toBeLessThan(-5); expect(Math.max(...xs)).toBeGreaterThan(5);
+    for (const c of ["upB", "upBAir"] as const) {
+      const xs = PERSOS.elsa.coups[c].hitboxes.map((h) => h.x);
+      expect(Math.min(...xs), c).toBeLessThan(-5); expect(Math.max(...xs), c).toBeGreaterThan(5);
+    }
+  });
+
+  it("coups qui tournent : ni le bassin ni les mains ne sautent d'une frame à l'autre", () => {
+    for (const [id, nom] of [["elsa", "upB"], ["elsa", "upBAir"], ["durif", "dsmash"], ["trefle", "nair"]] as const) {
+      const H = PERSOS[id].attributs.hauteurEcb * 1.15;
+      const hb = PERSOS[id].coups[nom].hitboxes;
+      const debut = Math.min(...hb.map((h) => h.debut)), fin = Math.max(...hb.map((h) => h.fin));
+      jouer(id, nom, (f, p, prec) => {
+        // pendant le tour (l'élan, plus court, peut aller plus vite)
+        if (!prec || f <= debut || f > fin) return;
+        for (const k of ["bassin", "mainD", "mainG"] as const) expect(Math.hypot(p.j[k].x - prec.j[k].x, p.j[k].y - prec.j[k].y), `${id} ${nom} f${f} ${k}`).toBeLessThan(0.15 * H);
+      });
+    }
   });
 
   it("tourné à gauche : même pose (repère du perso)", () => {

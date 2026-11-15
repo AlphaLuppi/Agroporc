@@ -26,7 +26,7 @@ describe("horloge", () => {
 describe("lobby en ligne", () => {
   it("applique les messages du serveur", () => {
     let e = appliquerConnexion(etatLobbyInitial(), "connexion");
-    e = appliquerMessage(e, { t: "bienvenue", v: 1, joueur: 3 });
+    e = appliquerMessage(e, { t: "bienvenue", v: 2, joueur: 3 });
     expect(e.connexion).toBe("ouverte");
     e = appliquerMessage(e, { t: "session", code: "ABCD", joueur: 3, jeton: "j" });
     expect(e.reprise).toEqual({ code: "ABCD", joueur: 3, jeton: "j" });
