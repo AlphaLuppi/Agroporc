@@ -44,6 +44,10 @@ export interface ContexteCoup {
   /** longueur de l'arme en fraction de H (0 sans arme) */
   arme: number;
   debut: number; fin: number; total: number;
+  /** membre qui frappe */
+  membre: Membre;
+  /** bassin au repos (fraction de H) : au sol ou en l'air, propre au perso */
+  bassin0: P2;
 }
 
 export interface Famille {

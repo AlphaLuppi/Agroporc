@@ -13,6 +13,8 @@ import { configParDefaut } from "./config";
 import { creerMonde, DECOMPTE, pasMonde } from "./match";
 import { STAGES } from "./stages";
 import { CHARACTERS } from "../characters";
+import { classe, REPLIS } from "./anim-coups/classement";
+import { evaluerCoup } from "./anim-coups/coups";
 
 const E = (p: Partial<EntreeFrame> = {}): EntreeFrame => ({ ...entreeNulle(), ...p });
 
@@ -147,6 +149,96 @@ describe("anim", () => {
       const p = an.poser(e);
       const H = PERSOS[id].attributs.hauteurEcb;
       for (const k of JOINTS) expect(p.j[k].y, `${id} ${k}`).toBeLessThan(0.45 * H);
+    }
+  });
+});
+
+describe("animations des coups (familles de gestes)", () => {
+  const AERIENS = new Set(["nair", "fair", "bair", "uair", "dair"]);
+  const enAir = (nom: string) => AERIENS.has(nom) || nom.endsWith("Air");
+  /** Joue un coup classé frame par frame ; `voir(f, pose)` à chaque frame. */
+  const jouer = (id: (typeof ID_PERSOS)[number], nom: string, voir: (f: number, p: Pose, prec: Pose | null) => void, dir: 1 | -1 = 1) => {
+    const c = (PERSOS[id].coups as Record<string, { total: number } | undefined>)[nom]!;
+    const e = creerEtatPerso(PERSOS[id], 0, { x: 0, y: 0 }, dir);
+    const an = creerAnimateur();
+    an.poser(e);
+    e.auSol = !enAir(nom);
+    changerAction(e, "coup"); e.coup = nom;
+    let prec: Pose | null = null;
+    for (let f = 0; f <= c.total; f++) { e.fa = f; const p = an.poser(e); voir(f, p, prec); prec = p; }
+  };
+  const classes = () => ID_PERSOS.flatMap((id) => Object.keys(PERSOS[id].coups).filter((n) => classe(id, n)).map((n) => [id, n] as const));
+
+  it("le bout qui frappe touche une hitbox active à CHAQUE frame active", () => {
+    let n = 0;
+    for (const [id, nom] of classes()) {
+      const c = PERSOS[id].coups[nom as "jab1"];
+      jouer(id, nom, (f, p) => {
+        const actives = c.hitboxes.filter((h) => f >= h.debut && f <= h.fin);
+        if (!actives.length) return;
+        n++;
+        expect(p.frappe, `${id} ${nom} f${f} : pas de traînée`).toBeTruthy();
+        const b = p.frappe!.b;
+        const ecart = Math.min(...actives.map((h) => Math.hypot(b.x - h.x, b.y - h.y) - h.rayon));
+        expect(ecart, `${id} ${nom} f${f}`).toBeLessThan(1.5);
+      });
+    }
+    expect(n).toBeGreaterThan(50);
+  });
+
+  it("au sol, les pieds ne passent jamais sous le sol", () => {
+    for (const [id, nom] of classes()) {
+      if (enAir(nom)) continue;
+      jouer(id, nom, (f, p) => {
+        expect(p.j.piedD.y, `${id} ${nom} f${f}`).toBeGreaterThan(-0.01);
+        expect(p.j.piedG.y, `${id} ${nom} f${f}`).toBeGreaterThan(-0.01);
+      });
+    }
+  });
+
+  it("continuité : aucun saut de pose d'une frame à l'autre", () => {
+    for (const [id, nom] of classes()) {
+      const H = PERSOS[id].attributs.hauteurEcb * 1.15;
+      jouer(id, nom, (f, p, prec) => { if (prec) expect(distancePoses(prec, p), `${id} ${nom} f${f}`).toBeLessThan(0.5 * H); });
+    }
+  });
+
+  it("chaque coup de chaque perso est classé ou explicitement laissé au repli", () => {
+    const manquants: string[] = [];
+    for (const id of ID_PERSOS) {
+      const replis = REPLIS[id] ?? [];
+      if (replis.includes("*")) continue;
+      for (const nom of Object.keys(PERSOS[id].coups)) if (!classe(id, nom) && !replis.includes(nom)) manquants.push(`${id}:${nom}`);
+    }
+    expect(manquants).toEqual([]);
+  });
+
+  it("coup enchaîné d'un spécial : classe du coup de base, coup inconnu sans erreur", () => {
+    expect(classe("elsa", "sideB:S2Hi")).toEqual(classe("elsa", "sideB"));
+    const e = creerEtatPerso(PERSOS.elsa, 0, { x: 0, y: 0 }, 1);
+    changerAction(e, "coup"); e.coup = "upB:riposte"; e.fa = 3;
+    const base = { bassin: { x: 0, y: 6 }, buste: 0, tete: 0, vrille: 0, mainD: { x: 2, y: 7 }, mainG: { x: 1, y: 7 }, piedD: { x: 1, y: 0 }, piedG: { x: -1, y: 0 }, rot: 0, etire: 1 };
+    expect(() => evaluerCoup(e, base, 13.8, null)).not.toThrow();
+    expect(() => creerAnimateur().poser(e)).not.toThrow();
+  });
+
+  it("charge tenue : la pose ne dérive pas (tremblement seulement)", () => {
+    const c = PERSOS.elsa.coups.fsmash;
+    const e = creerEtatPerso(PERSOS.elsa, 0, { x: 0, y: 0 }, 1);
+    const an = creerAnimateur();
+    changerAction(e, "coup"); e.coup = "fsmash";
+    for (let f = 0; f <= c.charge!; f++) { e.fa = f; an.poser(e); }
+    const H = PERSOS.elsa.attributs.hauteurEcb * 1.15;
+    let prec = an.poser(e);
+    for (let k = 10; k <= 70; k++) { e.charge = k; const p = an.poser(e); expect(distancePoses(prec, p)).toBeLessThan(0.02 * H); prec = p; }
+  });
+
+  it("tourné à gauche : même pose (repère du perso)", () => {
+    for (const nom of ["fsmash", "dair", "upB"]) {
+      const d: Pose[] = [], g: Pose[] = [];
+      jouer("elsa", nom, (_f, p) => d.push(p), 1);
+      jouer("elsa", nom, (_f, p) => g.push(p), -1);
+      d.forEach((p, i) => expect(distancePoses(p, g[i])).toBeLessThan(1e-9));
     }
   });
 });

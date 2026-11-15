@@ -16,6 +16,10 @@
 import { coupDe } from "./attaques";
 import { persoDe, type EtatPerso } from "./perso";
 import type { Hitbox, IdPerso } from "./persos/types";
+import { evaluerCoup } from "./anim-coups/coups";
+import { framesDetente } from "./anim-coups/outils";
+
+export { framesDetente };
 
 export const JOINTS = [
   "bassin", "torse", "cou", "tete", "epauleD", "epauleG", "coudeD", "coudeG", "mainD", "mainG",
@@ -67,7 +71,7 @@ export function distancePoses(a: Pose, b: Pose): number {
 type Membre = "mainD" | "mainG" | "piedD" | "piedG";
 
 /** Cibles d'une pose avant l'IK. */
-interface Cibles {
+export interface Cibles {
   bassin: P2;
   /** inclinaison du buste (rad, positif vers l'avant) et de la tête en plus */
   buste: number; tete: number;
@@ -438,12 +442,69 @@ function sansHitbox(e: EtatPerso, base: Cibles, x: Ctx): Cibles {
 const polaire = (o: P2, a: number, r: number): P2 => ({ x: o.x + Math.cos(a) * r, y: o.y + Math.sin(a) * r });
 const ecartAngle = (a: number, b: number) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 
-/** Frames de la détente d'un coup (le membre part de l'armement et arrive sur la hitbox). */
-export const framesDetente = (debut: number): number => (debut <= 3 ? Math.max(1, debut - 1) : borne(Math.round(debut * 0.4), 2, 5));
+/**
+ * Allonge : le bassin va chercher ce qui manque pour que le membre atteigne `vise` (fente au sol, extension en l'air), pondéré par
+ * `poids` (0 à l'armement : le membre se replie sans tirer le corps).
+ */
+export function atteindre(out: Cibles, vise: P2, main: boolean, auSol: boolean, H: number, poids: number): void {
+  const bas0 = out.bassin;
+  const allonge = (main ? 0.4 : 0.5) * H * 0.96, maxX = (auSol ? (main ? 0.42 : 0.3) : 0.16) * H;
+  let bas = bas0;
+  for (let i = 0; i < 2; i++) {
+    const org: P2 = main ? { x: bas.x + Math.sin(out.buste) * 0.27 * H, y: bas.y + Math.cos(out.buste) * 0.27 * H } : bas;
+    const dx = vise.x - org.x, dy = vise.y - org.y, n = Math.hypot(dx, dy) || 1;
+    const manque = Math.max(0, n - allonge) * Math.min(1, poids * 1.0001);
+    const px = borne((dx / n) * manque, -maxX - (bas.x - bas0.x), maxX - (bas.x - bas0.x));
+    const py = borne((dy / n) * manque, -0.25 * H, (auSol ? 0.32 : 0.12) * H);
+    bas = { x: bas.x + px, y: bas.y + py };
+    if (i === 0) { if (auSol && py <= 0) bas = { x: bas.x, y: bas.y - Math.abs(px) * 0.2 }; }
+  }
+  out.bassin = bas;
+}
+
+/** Coup classé dans une famille de gestes (`anim-coups/`) : pose des poses clés, main sur le manche, allonge, traînée. */
+function ciblesFamille(e: EtatPerso, base: Cibles, x: Ctx): Cibles | null {
+  const { H } = x;
+  const a = ARMES[e.perso];
+  const r = evaluerCoup(e, base, H, a ? { longueur: a.longueur, garde: x.st.arme ?? 0 } : null);
+  if (!r) return null;
+  const out = r.cibles;
+  const main = r.membre === "mainD" || r.membre === "mainG";
+  const avecArme = !!a && r.membre === "mainD";
+  if (r.bout) {
+    let vise = r.bout;
+    if (avecArme) {
+      const L = a!.longueur * H;
+      const ep = { x: out.bassin.x + Math.sin(out.buste) * 0.27 * H, y: out.bassin.y + Math.cos(out.buste) * 0.27 * H };
+      let ang = r.angleArme ?? Math.atan2(r.bout.y - ep.y, r.bout.x - ep.x);
+      vise = { x: r.bout.x - Math.cos(ang) * L, y: r.bout.y - Math.sin(ang) * L };
+      // pointe trop près de l'épaule : la main se pose à une distance de l'épaule et l'arme pointe de là vers le bout
+      const rMin = 0.17 * H;
+      if (Math.hypot(vise.x - ep.x, vise.y - ep.y) < rMin) {
+        const dx = r.bout.x - ep.x, dy = r.bout.y - ep.y, d = Math.hypot(dx, dy) || 1e-6;
+        const a = (rMin * rMin - L * L + d * d) / (2 * d), h2 = rMin * rMin - a * a;
+        if (h2 >= 0) {
+          const ux = dx / d, uy = dy / d, h = Math.sqrt(h2);
+          const s1 = { x: ep.x + ux * a - uy * h, y: ep.y + uy * a + ux * h }, s2 = { x: ep.x + ux * a + uy * h, y: ep.y + uy * a - ux * h };
+          vise = s1.x >= s2.x ? s1 : s2;
+        } else vise = { x: ep.x + (dx / d) * rMin, y: ep.y + (dy / d) * rMin };
+        ang = Math.atan2(r.bout.y - vise.y, r.bout.x - vise.x);
+      }
+      out.arme = r.bout;
+    }
+    out[r.membre] = vise;
+    atteindre(out, vise, main, e.auSol, H, r.poidsFrappe);
+  }
+  if (e.charge > 0) out.bassin = { x: out.bassin.x + Math.sin(e.charge * 2.3) * 0.006 * H, y: out.bassin.y };
+  out.traine = r.trainee ? (avecArme ? "arme" : r.membre) : undefined;
+  return out;
+}
 
 /** Cibles d'un coup : armement, détente, frappe sur la hitbox active, accompagnement, retour. */
 function ciblesCoup(e: EtatPerso, base: Cibles, x: Ctx): Cibles {
   const { H } = x;
+  const fam = ciblesFamille(e, base, x);
+  if (fam) return fam;
   const c = coupDe(e);
   if (!c || c.hitboxes.length === 0) return sansHitbox(e, base, x);
   const f = e.fa;

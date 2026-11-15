@@ -5,7 +5,7 @@ import type { Coup, Hitbox } from "../persos/types";
 
 const hb = (o: Partial<Hitbox>): Hitbox => ({ id: 0, debut: 9, fin: 12, os: "mainD", x: 10, y: 8, rayon: 4, degats: 5, angle: 45, bkb: 10, kbg: 50, wdsk: 0, effet: "normal", ...o });
 const coup = (o: Partial<Coup> = {}): Coup => ({ id: "ftilt", nom: "test", total: 30, hitboxes: [hb({})], ...o });
-const cx = (c = coup()): ContexteCoup => ({ id: "elsa", coup: c, nom: c.id, H: 10, auSol: true, arme: 0, debut: 9, fin: 12, total: c.total });
+const cx = (c = coup()): ContexteCoup => ({ id: "elsa", coup: c, nom: c.id, H: 10, auSol: true, arme: 0, debut: 9, fin: 12, total: c.total, membre: "mainD", bassin0: { x: 0, y: 0.43 } });
 
 describe("instants", () => {
   it("repères relatifs", () => {
