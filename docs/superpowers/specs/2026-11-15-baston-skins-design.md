@@ -1,6 +1,6 @@
 # La Baston du Midi : modèles 3D des persos
 
-Statut : à valider. Prime sur la partie rendu de `2026-11-13-baston-du-midi-design.md` là où elles divergent.
+Statut : validée et livrée (2026-11-15). Écart : le chef du Trèfle n'a pas de toque (cheveux et liseré vert), les accessoires filaires disparaissent sous un modèle plein. Prime sur la partie rendu de `2026-11-13-baston-du-midi-design.md` là où elles divergent.
 
 ## Pourquoi
 

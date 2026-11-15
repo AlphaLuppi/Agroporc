@@ -1,9 +1,10 @@
 /**
  * Figures des persos (three). Chaque perso a un squelette filaire construit dans le code, posé par `anim.ts` (bras droit devant, gauche
- * derrière) avec ses accessoires : oreilles et queue à ressort du Tigre, louche et tablier d'Elsa, toque et cocotte du chef de La Mijote,
- * cheveux, barbe, tenue blanche et halo de Sylvain Durif, toque et couteau du chef du Trèfle, cravate de Macron. Le Tigre et Macron
- * reçoivent en plus les modèles du site (GLB par `chargerModele`, cache partagé, jamais `libererModele`), pleins et texturés, posés par visée des os sur le
- * squelette de `anim.ts` ; tant que le GLB n'est pas là, ou s'il ne charge pas, la figure filaire reste seule. Rendu seulement.
+ * derrière). Tous reçoivent un modèle plein (données de `peaux.ts`) : Macron celui du site (GLB par `chargerModele`, texturé, sans
+ * éclairage), les cinq autres les modèles low poly du pack CC0 de Quaternius (`public/baston/`, `chargerModeleBaston`, facettes éclairées,
+ * couleurs par matériau), posés par visée des os sur le squelette de `anim.ts` ; caches partagés, jamais libérés. Tant que le modèle n'est
+ * pas là, ou s'il ne charge pas, la figure filaire reste seule avec ses accessoires ; modèle chargé, seuls restent l'arme, le halo de
+ * Sylvain Durif et la cravate de Macron. Rendu seulement.
  */
 import * as THREE from "three";
 import { clone as clonerSquelette } from "three/examples/jsm/utils/SkeletonUtils.js";
@@ -307,11 +308,13 @@ export function creerFigure(perso: IdPerso, couleur: number, parent: THREE.Objec
       const hx = cou.x - p.j.bassin.x, hy = cou.y - p.j.bassin.y, hn = Math.hypot(hx, hy) || 1, ux = hx / hn, uy = hy / hn;
       switch (perso) {
         case "elsa":
+          if (avecPeau) break;
           // tablier : pend devant le bassin
           seg(p.j.torse, { x: p.j.bassin.x + 0.05 * H, y: p.j.bassin.y }, z0);
           chaine(tablier, { x: p.j.bassin.x + 0.05 * H, y: p.j.bassin.y }, 0.012 * H, -0.085 * H, z0);
           break;
         case "mijote": case "trefle": {
+          if (avecPeau) break; // le modèle de La Mijote porte sa toque ; celui du Trèfle a ses cheveux et le liseré vert
           // toque : sa base tient à la tête, son sommet bouffant penche avec du retard
           const haut = perso === "mijote" ? 0.16 * H : 0.1 * H;
           const base = { x: t.x + ux * 0.06 * H, y: t.y + uy * 0.06 * H };
@@ -325,10 +328,12 @@ export function creerFigure(perso: IdPerso, couleur: number, parent: THREE.Objec
         }
         case "durif": {
           // cheveux longs et barbe : trois mèches à ressort, halo au-dessus de la tête
-          const dos = { x: t.x - 0.05 * H, y: t.y + 0.03 * H };
-          chaine(meches[0], dos, -0.02 * H, -0.075 * H, -z0);
-          chaine(meches[1], { x: dos.x + 0.025 * H, y: dos.y + 0.02 * H }, -0.03 * H, -0.08 * H, -z0);
-          chaine(meches[2], { x: t.x + 0.03 * H, y: t.y - 0.05 * H }, 0.004 * H, -0.045 * H, z0);
+          if (!avecPeau) {
+            const dos = { x: t.x - 0.05 * H, y: t.y + 0.03 * H };
+            chaine(meches[0], dos, -0.02 * H, -0.075 * H, -z0);
+            chaine(meches[1], { x: dos.x + 0.025 * H, y: dos.y + 0.02 * H }, -0.03 * H, -0.08 * H, -z0);
+            chaine(meches[2], { x: t.x + 0.03 * H, y: t.y - 0.05 * H }, 0.004 * H, -0.045 * H, z0);
+          }
           const pouls = 1 + Math.sin(e.frame * 0.08) * 0.06;
           cercle({ x: t.x + ux * 0.14 * H, y: t.y + uy * 0.14 * H }, 0.09 * H * pouls, 0, 14);
           break;
