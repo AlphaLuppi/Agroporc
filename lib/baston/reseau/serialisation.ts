@@ -28,9 +28,9 @@ function schemaDe(exemple: object, flottants: ReadonlySet<string>): Schema {
   });
 }
 
-export const SCHEMA_PERSO: Schema = schemaDe(creerEtatPerso(PERSOS.tigre, 0, { x: 0, y: 0 }, 1), FLOTTANTS_PERSO);
+export const SCHEMA_PERSO: Schema = schemaDe(creerEtatPerso(PERSOS.kirk, 0, { x: 0, y: 0 }, 1), FLOTTANTS_PERSO);
 const exempleProjectile: EtatProjectile = {
-  id: 0, perso: "tigre", type: "", port: 0, coup: "", x: 0, y: 0, vx: 0, vy: 0, age: 0, dir: 1, mult: 1, touches: "", retour: 0, toucheProprio: false, fini: false,
+  id: 0, perso: "kirk", type: "", port: 0, coup: "", x: 0, y: 0, vx: 0, vy: 0, age: 0, dir: 1, mult: 1, touches: "", retour: 0, toucheProprio: false, fini: false,
 };
 export const SCHEMA_PROJECTILE: Schema = schemaDe(exempleProjectile, FLOTTANTS_PROJ);
 const exempleObjet: EtatObjet = {

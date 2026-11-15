@@ -57,20 +57,20 @@ describe("persos", () => {
 
   it("attributs clés de P+ 3.x", () => {
     const a = (id: keyof typeof PERSOS) => PERSOS[id].attributs;
-    expect(a("tigre").jumpSquat).toBe(5);
+    expect(a("kirk").jumpSquat).toBe(5);
     expect(a("mijote").jumpSquat).toBe(5);
     expect(a("macron").jumpSquat).toBe(4);
     expect(a("durif").jumpSquat).toBe(5);
     expect(a("elsa").jumpSquat).toBe(4);
     expect(a("trefle").jumpSquat).toBe(4);
-    expect(a("tigre").poids).toBe(80);
+    expect(a("kirk").poids).toBe(80);
     expect(a("mijote").poids).toBe(109);
     expect(a("macron").poids).toBe(99);
     expect(a("durif").poids).toBe(90);
     expect(a("trefle").poids).toBe(87);
     expect(a("elsa").poids).toBe(99);
-    expect(a("tigre").gravite).toBe(0.17);
-    expect(a("tigre").vitesseSaut0Long).toBe(4.27);
+    expect(a("kirk").gravite).toBe(0.17);
+    expect(a("kirk").vitesseSaut0Long).toBe(4.27);
     expect(a("macron").chuteRapide).toBe(3.5);
     expect(a("durif").chuteMax).toBe(1.5);
     for (const p of tous) expect(p.attributs.wavedashLag).toBe(10);
@@ -84,8 +84,8 @@ describe("persos", () => {
       expect(p.lore.entree.length).toBeGreaterThan(3);
       expect(Object.keys(p.lore.bulles).length).toBeGreaterThan(0);
     }
-    expect(PERSOS.tigre.lore.victoire).toBe("Tié un tigre ?!");
-    expect(PERSOS.tigre.lore.bulles.fsmash).toBe("BONK !");
+    expect(PERSOS.kirk.lore.victoire).toBe("Prove me wrong.");
+    expect(PERSOS.kirk.lore.bulles.fsmash).toBe("Prove me wrong.");
     expect(PERSOS.trefle.lore.bulles.tipper).toBe("Goulaf");
     expect(PERSOS.trefle.lore.bulles.sansTipper).toBe("Sportif");
     expect(PERSOS.macron.lore.bulles.neutralB).toBe("En marche !");
@@ -109,8 +109,8 @@ describe("persos", () => {
   });
 
   it("spéciaux complétés : bond griffu, plongeon, smash avant à trois ustensiles, parades", () => {
-    expect(PERSOS.tigre.coups.sideB.hitboxes.length).toBeGreaterThan(0);
-    expect(PERSOS.tigre.coups.sideBAir.hitboxes.length).toBeGreaterThan(0);
+    expect(PERSOS.kirk.coups.sideB.hitboxes.length).toBeGreaterThan(0);
+    expect(PERSOS.kirk.coups.sideBAir.hitboxes.length).toBeGreaterThan(0);
     expect(PERSOS.durif.coups.sideB.hitboxes.length).toBeGreaterThan(0);
     expect(PERSOS.durif.coups.fsmash.hitboxes.length).toBeGreaterThan(0);
     expect(PERSOS.durif.coups.fsmash.variantes).toHaveLength(3);
@@ -126,7 +126,7 @@ describe("persos", () => {
 
   it("projectiles et objets des persos (Dragdown, articles importés)", () => {
     const ids = (p: Perso) => p.projectiles.map((x) => x.id).sort();
-    expect(ids(PERSOS.tigre)).toEqual(["rugissement"]);
+    expect(ids(PERSOS.kirk)).toEqual(["rugissement"]);
     expect(ids(PERSOS.elsa)).toEqual(["burger", "cocotte", "frite"]);
     expect(ids(PERSOS.durif)).toEqual(["carotte", "spore"]);
     expect(ids(PERSOS.mijote)).toEqual([]);

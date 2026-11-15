@@ -34,9 +34,9 @@ function enTumble(e: EtatPerso, y: number) {
 describe("défense, prises, tech", () => {
   it("powershield : aucun dégât au shield ; shield normal : usé", () => {
     const essai = (retard: number) => {
-      const a = perso("tigre", 0, -4, 1), b = perso("tigre", 1, 6, -1);
+      const a = perso("kirk", 0, -4, 1), b = perso("kirk", 1, 6, -1);
       const banc = new Banc([a, b]);
-      const debut = PERSOS.tigre.coups.ftilt.hitboxes[0].debut;
+      const debut = PERSOS.kirk.coups.ftilt.hitboxes[0].debut;
       banc.pas([E({ b: BOUTON.A, sx: 50 }), E()]);
       banc.pas([E(), E()], Math.max(0, debut - 1 - retard));
       banc.pas([E(), E({ b: BOUTON.R })], retard + 1);
@@ -52,7 +52,7 @@ describe("défense, prises, tech", () => {
   });
 
   it("shield break au-delà de la santé, puis étourdi au sol", () => {
-    const a = perso("mijote", 0, -10, 1), b = perso("tigre", 1, 6, -1);
+    const a = perso("mijote", 0, -10, 1), b = perso("kirk", 1, 6, -1);
     b.shield = 5;
     const banc = new Banc([a, b]);
     banc.pas([E(), E({ b: BOUTON.R })]);
@@ -64,7 +64,7 @@ describe("défense, prises, tech", () => {
   });
 
   it("une prise bat le shield", () => {
-    const a = perso("tigre", 0, -4, 1), b = perso("macron", 1, 5, -1);
+    const a = perso("kirk", 0, -4, 1), b = perso("macron", 1, 5, -1);
     const banc = new Banc([a, b]);
     banc.pas([E(), E({ b: BOUTON.R })], 3);
     expect(b.action).toBe("shield");
@@ -77,7 +77,7 @@ describe("défense, prises, tech", () => {
 
   it("prises mutuelles à la même frame : annulées, sans dépendre de l'ordre", () => {
     const jouer = (ordre: 0 | 1) => {
-      const a = perso("tigre", 0, -4, 1), b = perso("tigre", 1, 4, -1);
+      const a = perso("kirk", 0, -4, 1), b = perso("kirk", 1, 4, -1);
       const persos = ordre ? [b, a] : [a, b];
       const banc = new Banc(persos);
       banc.pas(persos.map(() => E({ b: BOUTON.Z })));
@@ -90,7 +90,7 @@ describe("défense, prises, tech", () => {
 
   it("tech dans les 20 frames avant le contact, missed tech au-delà", () => {
     const essai = (avance: number) => {
-      const b = perso("tigre", 1, 0, 1);
+      const b = perso("kirk", 1, 0, 1);
       enTumble(b, 0.01 + 1 * (avance + 0)); // atteint le sol en `avance` frames environ
       b.kby = 0; b.vy = -1; b.y = avance; // chute de 1 u par frame (gravité ajoutée)
       const banc = new Banc([b]);
@@ -103,7 +103,7 @@ describe("défense, prises, tech", () => {
   });
 
   it("verrou : pas de nouvel essai de tech dans les 40 frames d'un appui", () => {
-    const b = perso("tigre", 1, 0, 1);
+    const b = perso("kirk", 1, 0, 1);
     enTumble(b, 120); b.kby = 0; b.vy = -0.5;
     const banc = new Banc([b]);
     banc.pas([E({ b: BOUTON.L })]);
@@ -114,7 +114,7 @@ describe("défense, prises, tech", () => {
   });
 
   it("missed tech puis jab reset : relevé forcé sans intangibilité", () => {
-    const a = perso("tigre", 0, -4, 1), b = perso("mijote", 1, 4, -1);
+    const a = perso("kirk", 0, -4, 1), b = perso("mijote", 1, 4, -1);
     changerAction(b, "couche");
     const banc = new Banc([a, b]);
     banc.pas([E({ b: BOUTON.A }), E()]);
@@ -128,7 +128,7 @@ describe("défense, prises, tech", () => {
   });
 
   it("grab release au sol : les deux persos reprennent la main à la même frame", () => {
-    const a = perso("tigre", 0, -4, 1), b = perso("macron", 1, 5, -1);
+    const a = perso("kirk", 0, -4, 1), b = perso("macron", 1, 5, -1);
     const banc = new Banc([a, b]);
     banc.pas([E({ b: BOUTON.Z }), E()]);
     for (let i = 0; i < 15 && b.action !== "tenu"; i++) banc.pas([E(), E()]);
@@ -147,7 +147,7 @@ describe("défense, prises, tech", () => {
   });
 
   it("lancer : la victime part avec le knockback du lancer", () => {
-    const a = perso("mijote", 0, -4, 1), b = perso("tigre", 1, 5, -1);
+    const a = perso("mijote", 0, -4, 1), b = perso("kirk", 1, 5, -1);
     const banc = new Banc([a, b]);
     banc.pas([E({ b: BOUTON.Z }), E()]);
     for (let i = 0; i < 15 && b.action !== "tenu"; i++) banc.pas([E(), E()]);

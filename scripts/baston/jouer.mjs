@@ -45,9 +45,11 @@ if (enLigne) {
   console.log("Démarrage de serveur-fps (ws://localhost:8787)…");
   lancer("npm", ["run", "dev"], join(RACINE, "serveur-fps"), "serveur");
 }
+// Page sans base de données (la vue 3D est dans le layout) : l'accueil plante sans `.env.local`.
+const pageJeu = `${url.replace(/\/$/, "")}/api`;
 const limite = Date.now() + 240_000;
 let pret = false;
-while (Date.now() < limite && !pret) { try { pret = (await fetch(url)).status < 500; } catch { /* pas prêt */ } if (!pret) await dormir(500); }
+while (Date.now() < limite && !pret) { try { pret = (await fetch(pageJeu)).status < 500; } catch { /* pas prêt */ } if (!pret) await dormir(500); }
 if (!pret) { console.error(`Le site ne répond pas sur ${url}.`); arreter(); process.exit(1); }
 
 let chromium = null;
@@ -55,7 +57,7 @@ for (const base of [process.env.PLAYWRIGHT_DIR, RACINE, process.cwd()].filter(Bo
   try { ({ chromium } = createRequire(join(base, "x.js"))("playwright")); break; } catch { /* suivant */ }
 }
 if (!chromium) {
-  console.log(`\nPlaywright introuvable. Ouvre ${url}, tape « myrtille » puis clique « La Baston du Midi ».\nCtrl+C pour tout arrêter.`);
+  console.log(`\nPlaywright introuvable. Ouvre ${pageJeu}, tape « myrtille » puis clique « La Baston du Midi ».\nCtrl+C pour tout arrêter.`);
   await new Promise(() => undefined);
 }
 const navigateur = await chromium.launch({ headless: false, args: ["--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required", "--start-maximized"] });
@@ -63,7 +65,7 @@ const page = await (await navigateur.newContext({ viewport: null })).newPage();
 navigateur.on("disconnected", () => { arreter(); process.exit(0); });
 const ouvert = () => page.evaluate(() => !!document.querySelector("aside[aria-label='La Baston du Midi']")).catch(() => false);
 for (let tour = 1; tour <= 5 && !(await ouvert()); tour++) {
-  await page.goto(url, { waitUntil: "domcontentloaded", timeout: 120_000 });
+  await page.goto(pageJeu, { waitUntil: "domcontentloaded", timeout: 120_000 });
   await dormir(2000);
   await page.keyboard.type("myrtille", { delay: 60 });
   const bouton = page.getByRole("button", { name: /^La Baston du Midi/ }).first();

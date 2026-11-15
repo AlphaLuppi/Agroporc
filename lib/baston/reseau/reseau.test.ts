@@ -16,7 +16,7 @@ import { creerRegistre } from "./registre";
 import { admettre, creerLimiteur } from "./limiteur";
 
 const E = (p: Partial<EntreeFrame> = {}): EntreeFrame => ({ ...entreeNulle(), ...p });
-const PERSOS6: IdPerso[] = ["tigre", "elsa", "mijote", "durif", "trefle", "macron"];
+const PERSOS6: IdPerso[] = ["kirk", "elsa", "mijote", "durif", "trefle", "macron"];
 
 /** Match à 6 joués au hasard (beaucoup d'états différents). */
 function mondeJoue(frames: number, graine = 5): MondeBaston {

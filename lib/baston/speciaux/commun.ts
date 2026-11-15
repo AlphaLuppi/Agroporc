@@ -1,6 +1,6 @@
 /**
  * Socle des spéciaux : contexte, comportement d'un spécial, outils partagés (apparition d'un projectile, chute spéciale, B-reverse,
- * quitter le sol). Les modules des persos (`tigre.ts`, `elsa.ts`…) déclarent leurs comportements par nom de `special` (tables des
+ * quitter le sol). Les modules des persos (`kirk.ts`, `elsa.ts`…) déclarent leurs comportements par nom de `special` (tables des
  * persos). Vitesses non publiées : `ESTIME_*`, listées dans persos/MANQUES.md. Pur.
  */
 import type { EvenementCombat } from "../combat";

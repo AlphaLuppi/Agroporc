@@ -3,10 +3,10 @@ import { ELSA } from "./elsa";
 import { DURIF } from "./durif";
 import { MACRON } from "./macron";
 import { MIJOTE } from "./mijote";
-import { TIGRE } from "./tigre";
+import { KIRK } from "./kirk";
 import { TREFLE } from "./trefle";
 import type { IdPerso, Perso } from "./types";
 
 export const PERSOS: Readonly<Record<IdPerso, Perso>> = {
-  tigre: TIGRE, elsa: ELSA, mijote: MIJOTE, durif: DURIF, trefle: TREFLE, macron: MACRON,
+  kirk: KIRK, elsa: ELSA, mijote: MIJOTE, durif: DURIF, trefle: TREFLE, macron: MACRON,
 };

@@ -115,11 +115,11 @@ describe("match", () => {
   });
 
   it("vigilance 3 : retrait en pleine prise, projectiles retirés, le dernier camp gagne", () => {
-    const m = monde(2, {}, ["tigre", "macron"]);
+    const m = monde(2, {}, ["kirk", "macron"]);
     const [a, b] = m.persos;
     a.tient = 1; changerAction(a, "prise");
     b.tenuPar = 0; changerAction(b, "tenu");
-    m.projectiles.push({ id: 99, perso: "tigre", type: "rugissement", port: 0, coup: "neutralB", x: 0, y: 5, vx: 5, vy: 0, age: 1, dir: 1, mult: 1, touches: "", retour: 0, toucheProprio: false, fini: false });
+    m.projectiles.push({ id: 99, perso: "kirk", type: "rugissement", port: 0, coup: "neutralB", x: 0, y: 5, vx: 5, vy: 0, age: 1, dir: 1, mult: 1, touches: "", retour: 0, toucheProprio: false, fini: false });
     const ev = retirerJoueur(m, 0);
     expect(a.stocks).toBe(0);
     expect(a.action).toBe("elimine");
@@ -173,7 +173,7 @@ describe("match", () => {
   it("déterminisme : un match de 3 600 frames à entrées tirées a la même empreinte", () => {
     const jouer = () => {
       const c = configParDefaut(4);
-      c.joueurs.forEach((j, i) => (j.perso = (["tigre", "elsa", "durif", "macron"] as IdPerso[])[i]));
+      c.joueurs.forEach((j, i) => (j.perso = (["kirk", "elsa", "durif", "macron"] as IdPerso[])[i]));
       c.stocks = 99;
       const m = creerMonde(c, 1234);
       const r = creerRng(99);

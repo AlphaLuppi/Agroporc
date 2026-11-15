@@ -4,8 +4,8 @@
  * Module PUR : données seulement.
  */
 
-export type IdPerso = "tigre" | "elsa" | "mijote" | "durif" | "trefle" | "macron";
-export const ID_PERSOS: readonly IdPerso[] = ["tigre", "elsa", "mijote", "durif", "trefle", "macron"];
+export type IdPerso = "kirk" | "elsa" | "mijote" | "durif" | "trefle" | "macron";
+export const ID_PERSOS: readonly IdPerso[] = ["kirk", "elsa", "mijote", "durif", "trefle", "macron"];
 
 export type BasePerso = "Falco" | "Link" | "Ganondorf" | "Peach" | "Marth" | "Captain Falcon";
 

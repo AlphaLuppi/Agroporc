@@ -73,7 +73,7 @@ export function effetsDepuis(ev: readonly EvenementMatch[], opts: { reduit: bool
         const pa = persoDe(x.att), pv = persoDe(x.vic);
         const base = x.coup.split(":")[0];
         if (pa === "trefle" && (base === "fsmash" || base === "fair" || base === "upB")) out.push(...bulle(x.att, pa, x.tipper ? "tipper" : "sansTipper"));
-        if (pa === "tigre" && base === "fsmash") out.push(...bulle(x.att, pa, pv === "macron" ? "fsmashMacron" : "fsmash"));
+        if (pa === "kirk" && base === "fsmash") out.push(...bulle(x.att, pa, pv === "macron" ? "fsmashMacron" : "fsmash"));
         if (pa === "macron" && base.startsWith("neutralB")) out.push(...bulle(x.att, pa, "neutralB"));
         if (pa === "mijote" && base.startsWith("neutralB")) out.push(...bulle(x.att, pa, "neutralBTouche"));
         break;

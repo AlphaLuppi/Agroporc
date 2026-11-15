@@ -23,7 +23,7 @@ export interface ConfigLobby {
 }
 
 export const configLobbyParDefaut = (): ConfigLobby => ({
-  stage: "hasard", stocks: 4, dureeMin: 8, equipes: false, tirAllie: true, perso: "tigre", pseudo: "", adversaires: ["macron"],
+  stage: "hasard", stocks: 4, dureeMin: 8, equipes: false, tirAllie: true, perso: "kirk", pseudo: "", adversaires: ["macron"],
 });
 
 const borne = (v: unknown, a: number, b: number, d: number): number =>
@@ -38,6 +38,10 @@ export function nettoyerPseudo(v: unknown): string {
 export function normaliserConfigLobby(brut: unknown): ConfigLobby {
   const d = configLobbyParDefaut();
   const s = (brut && typeof brut === "object" && !Array.isArray(brut) ? brut : {}) as Record<string, unknown>;
+  // un perso inconnu (ancien « tigre ») est retiré ; aucun adversaire valide → ceux par défaut
+  const adversaires = Array.isArray(s.adversaires)
+    ? s.adversaires.filter((p): p is IdPerso => (ID_PERSOS as readonly string[]).includes(p as string)).slice(0, 5)
+    : [];
   return {
     stage: (ID_STAGES as readonly string[]).includes(s.stage as string) ? (s.stage as IdStage) : "hasard",
     stocks: borne(s.stocks, 1, 99, d.stocks),
@@ -46,9 +50,7 @@ export function normaliserConfigLobby(brut: unknown): ConfigLobby {
     tirAllie: s.tirAllie !== false,
     perso: (ID_PERSOS as readonly string[]).includes(s.perso as string) ? (s.perso as IdPerso) : d.perso,
     pseudo: nettoyerPseudo(s.pseudo),
-    adversaires: Array.isArray(s.adversaires) && s.adversaires.length > 0
-      ? s.adversaires.filter((p): p is IdPerso => (ID_PERSOS as readonly string[]).includes(p as string)).slice(0, 5)
-      : d.adversaires,
+    adversaires: adversaires.length > 0 ? adversaires : d.adversaires,
   };
 }
 

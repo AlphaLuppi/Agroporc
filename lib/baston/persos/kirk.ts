@@ -1,5 +1,5 @@
 /**
- * Le Tigre : base Falco de Project+ (P+ 3.x).
+ * Charlie Kirk : base Falco de Project+ (P+ 3.x).
  * Source des chiffres : attributs du tableur P+ 3.2 de la communauté (Google Sheets 1cp8_dGoGHP5SqbFjqqdygDX2QMW8lNNDeYRbSiLG4xE),
  * coups (frames, IASA, landing lag L-cancelé, dégâts, angles, BKB, KBG, WDSK, tailles) de rukaidata.com, section P+, Falco.
  * Positions des hitboxes placées à la main sur notre squelette (spec § 4.1). Chiffres estimés : champ `estime` et MANQUES.md.
@@ -8,10 +8,10 @@
 import type { Perso } from "./types";
 
 /** estimés : hauteurEcb, largeurEcb, hurtboxes */
-export const TIGRE: Perso = {
-  "id": "tigre",
-  "nom": "Le Tigre",
-  "sousTitre": "Tié un tigre ?! Rapide, lourd des griffes, léger du reste.",
+export const KIRK: Perso = {
+  "id": "kirk",
+  "nom": "Charlie Kirk",
+  "sousTitre": "Une table, un micro, un avis sur tout. Rapide, bavard, léger.",
   "base": "Falco",
   "source": "Project+ 3.x : attributs du tableur P+ 3.2 de la communauté ; coups de rukaidata.com (P+/Falco)",
   "attributs": {
@@ -121,7 +121,7 @@ export const TIGRE: Perso = {
   "coups": {
     "jab1": {
       "id": "jab1",
-      "nom": "Coussinet",
+      "nom": "Point d'ordre",
       "total": 18,
       "hitboxes": [
         {
@@ -161,7 +161,7 @@ export const TIGRE: Perso = {
     },
     "jab2": {
       "id": "jab2",
-      "nom": "Coussinet bis",
+      "nom": "Point d'ordre bis",
       "total": 21,
       "hitboxes": [
         {
@@ -201,7 +201,7 @@ export const TIGRE: Perso = {
     },
     "jabRapide": {
       "id": "jabRapide",
-      "nom": "Pétrissage de canapé",
+      "nom": "Tir de questions",
       "total": 21,
       "hitboxes": [
         {
@@ -403,7 +403,7 @@ export const TIGRE: Perso = {
     },
     "ftilt": {
       "id": "ftilt",
-      "nom": "Coup de patte paresseux",
+      "nom": "Index accusateur",
       "total": 27,
       "hitboxes": [
         {
@@ -459,7 +459,7 @@ export const TIGRE: Perso = {
     },
     "utilt": {
       "id": "utilt",
-      "nom": "Balayage de moustaches",
+      "nom": "Main levée",
       "total": 23,
       "hitboxes": [
         {
@@ -499,7 +499,7 @@ export const TIGRE: Perso = {
     },
     "dtilt": {
       "id": "dtilt",
-      "nom": "Croc-en-queue",
+      "nom": "Croche-pied de tribune",
       "total": 30,
       "hitboxes": [
         {
@@ -555,7 +555,7 @@ export const TIGRE: Perso = {
     },
     "dash": {
       "id": "dash",
-      "nom": "Bond sur la gamelle",
+      "nom": "Course au pupitre",
       "total": 40,
       "hitboxes": [
         {
@@ -595,7 +595,7 @@ export const TIGRE: Perso = {
     },
     "fsmash": {
       "id": "fsmash",
-      "nom": "Coup de batte",
+      "nom": "Argument massue",
       "total": 41,
       "hitboxes": [
         {
@@ -699,7 +699,7 @@ export const TIGRE: Perso = {
     },
     "usmash": {
       "id": "usmash",
-      "nom": "Saut de chat surpris",
+      "nom": "Uppercut rhétorique",
       "total": 45,
       "hitboxes": [
         {
@@ -771,7 +771,7 @@ export const TIGRE: Perso = {
     },
     "dsmash": {
       "id": "dsmash",
-      "nom": "Grand écart du matou",
+      "nom": "Balayage de chaises pliantes",
       "total": 53,
       "hitboxes": [
         {
@@ -844,7 +844,7 @@ export const TIGRE: Perso = {
     },
     "nair": {
       "id": "nair",
-      "nom": "Roulé-boulé",
+      "nom": "Tourbillon de tracts",
       "total": 50,
       "hitboxes": [
         {
@@ -960,7 +960,7 @@ export const TIGRE: Perso = {
     },
     "fair": {
       "id": "fair",
-      "nom": "Pédalage de la mort",
+      "nom": "Pancarte en avant",
       "total": 59,
       "hitboxes": [
         {
@@ -1140,7 +1140,7 @@ export const TIGRE: Perso = {
     },
     "bair": {
       "id": "bair",
-      "nom": "Ruade arrière",
+      "nom": "Revers de micro",
       "total": 40,
       "hitboxes": [
         {
@@ -1256,7 +1256,7 @@ export const TIGRE: Perso = {
     },
     "uair": {
       "id": "uair",
-      "nom": "Coup de queue au plafond",
+      "nom": "Effet d'annonce",
       "total": 40,
       "hitboxes": [
         {
@@ -1373,7 +1373,7 @@ export const TIGRE: Perso = {
     },
     "dair": {
       "id": "dair",
-      "nom": "Piétinement de couette",
+      "nom": "Coup de tampon",
       "total": 50,
       "hitboxes": [
         {
@@ -1424,7 +1424,7 @@ export const TIGRE: Perso = {
     },
     "grab": {
       "id": "grab",
-      "nom": "Patte collante",
+      "nom": "Prise de parole",
       "total": 31,
       "hitboxes": [],
       "prise": [
@@ -1434,7 +1434,7 @@ export const TIGRE: Perso = {
     },
     "dashGrab": {
       "id": "dashGrab",
-      "nom": "Patte collante au galop",
+      "nom": "Prise de parole au vol",
       "total": 40,
       "hitboxes": [],
       "prise": [
@@ -1444,7 +1444,7 @@ export const TIGRE: Perso = {
     },
     "pummel": {
       "id": "pummel",
-      "nom": "Mordillage",
+      "nom": "Relance",
       "total": 24,
       "hitboxes": [
         {
@@ -1468,7 +1468,7 @@ export const TIGRE: Perso = {
     },
     "fthrow": {
       "id": "fthrow",
-      "nom": "Lancer de pelote",
+      "nom": "Renvoi au fond de la salle",
       "total": 34,
       "hitboxes": [
         {
@@ -1501,7 +1501,7 @@ export const TIGRE: Perso = {
     },
     "bthrow": {
       "id": "bthrow",
-      "nom": "Rejet de croquettes",
+      "nom": "Hors sujet",
       "total": 39,
       "hitboxes": [],
       "lancer": {
@@ -1519,7 +1519,7 @@ export const TIGRE: Perso = {
     },
     "uthrow": {
       "id": "uthrow",
-      "nom": "Jonglage de souris",
+      "nom": "Lancement de débat",
       "total": 39,
       "hitboxes": [],
       "lancer": {
@@ -1537,7 +1537,7 @@ export const TIGRE: Perso = {
     },
     "dthrow": {
       "id": "dthrow",
-      "nom": "Aplatissage de tapis",
+      "nom": "Mise au point",
       "total": 44,
       "hitboxes": [],
       "lancer": {
@@ -1555,7 +1555,7 @@ export const TIGRE: Perso = {
     },
     "getupAttaque": {
       "id": "getupAttaque",
-      "nom": "Réveil grognon",
+      "nom": "Réplique au sol",
       "total": 50,
       "hitboxes": [
         {
@@ -1670,7 +1670,7 @@ export const TIGRE: Perso = {
     },
     "ledgeAttaque": {
       "id": "ledgeAttaque",
-      "nom": "Remontée de gouttière",
+      "nom": "Retour à la tribune",
       "total": 55,
       "hitboxes": [
         {
@@ -1734,14 +1734,14 @@ export const TIGRE: Perso = {
     },
     "provocation": {
       "id": "provocation",
-      "nom": "Serre-moi la main",
+      "nom": "Change my mind",
       "total": 120,
       "hitboxes": [],
       "iasa": 105
     },
     "neutralB": {
       "id": "neutralB",
-      "nom": "Rugissement laser",
+      "nom": "Question piège",
       "total": 60,
       "hitboxes": [],
       "apparitions": [
@@ -1752,7 +1752,7 @@ export const TIGRE: Perso = {
     },
     "neutralBAir": {
       "id": "neutralBAir",
-      "nom": "Rugissement laser en vol",
+      "nom": "Question piège en vol",
       "total": 44,
       "hitboxes": [],
       "apparitions": [
@@ -1763,7 +1763,7 @@ export const TIGRE: Perso = {
     },
     "sideB": {
       "id": "sideB",
-      "nom": "Bond griffu",
+      "nom": "Interruption",
       "total": 60,
       "hitboxes": [
         {
@@ -1793,7 +1793,7 @@ export const TIGRE: Perso = {
     },
     "sideBAir": {
       "id": "sideBAir",
-      "nom": "Bond griffu en vol",
+      "nom": "Interruption en vol",
       "total": 60,
       "hitboxes": [
         {
@@ -1820,7 +1820,7 @@ export const TIGRE: Perso = {
     },
     "upB": {
       "id": "upB",
-      "nom": "Saut enflammé",
+      "nom": "Envolée lyrique",
       "total": 73,
       "hitboxes": [
         {
@@ -1963,7 +1963,7 @@ export const TIGRE: Perso = {
     },
     "upBAir": {
       "id": "upBAir",
-      "nom": "Saut enflammé",
+      "nom": "Envolée lyrique",
       "total": 73,
       "hitboxes": [
         {
@@ -2106,7 +2106,7 @@ export const TIGRE: Perso = {
     },
     "downB": {
       "id": "downB",
-      "nom": "Griffe réflecteur",
+      "nom": "Droit de réponse",
       "total": 4,
       "hitboxes": [
         {
@@ -2130,7 +2130,7 @@ export const TIGRE: Perso = {
     },
     "downBAir": {
       "id": "downBAir",
-      "nom": "Griffe réflecteur",
+      "nom": "Droit de réponse",
       "total": 4,
       "hitboxes": [
         {
@@ -2156,7 +2156,7 @@ export const TIGRE: Perso = {
   "projectiles": [
     {
       "id": "rugissement",
-      "nom": "Rugissement laser",
+      "nom": "Question piège",
       "coup": "neutralB",
       "hitboxes": [
         {
@@ -2221,16 +2221,16 @@ export const TIGRE: Perso = {
     }
   ],
   "lore": {
-    "provocation": "Tend la patte : « Serre-moi la main. »",
-    "victoire": "Tié un tigre ?!",
-    "entree": "Largué par l'avion de l'arène, atterrit en parachute.",
+    "provocation": "Pose sa pancarte : « Change my mind. »",
+    "victoire": "Prove me wrong.",
+    "entree": "Arrive avec sa table pliante et son micro.",
     "bulles": {
-      "fsmash": "BONK !",
-      "fsmashMacron": "BONK !!!",
-      "attente": "(tapi, comme dans la chasse au tigre)",
-      "ko": "Tié… un… tigre…",
-      "downB": "Griffe miroir !",
-      "lasso": "Tié un tigre, pas un veau !"
+      "fsmash": "Prove me wrong.",
+      "fsmashMacron": "Débat terminé !",
+      "attente": "(installe sa table pliante)",
+      "ko": "Je… reviens… au micro…",
+      "downB": "Droit de réponse !",
+      "lasso": "On peut en débattre ?"
     }
   }
 };

@@ -1,5 +1,5 @@
 /**
- * Spéciaux du Tigre (base Falco) : rugissement laser, griffe réflecteur (jump cancel, maintien, sur place en l'air), bond griffu,
+ * Spéciaux de Charlie Kirk (base Falco) : rugissement laser, griffe réflecteur (jump cancel, maintien, sur place en l'air), bond griffu,
  * saut enflammé à 8 directions. Frames : tables du perso (rukaidata) ; vitesses estimées (MANQUES.md). Pur.
  */
 import { demarrerSaut, deciderMouvement } from "../mouvement";
@@ -78,7 +78,7 @@ const firebird: Comportement = {
   },
 };
 
-export const SPECIAUX_TIGRE: Record<string, Comportement> = { laser, shine, phantasm, firebird };
+export const SPECIAUX_KIRK: Record<string, Comportement> = { laser, shine, phantasm, firebird };
 
 /** Zone de réflexion d'un perso (la griffe, tant qu'elle est sortie). */
 export const reflecteurActif = (e: EtatPerso): boolean => e.action === "coup" && (e.coup === "downB" || e.coup === "downBAir");

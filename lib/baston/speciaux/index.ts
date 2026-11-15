@@ -10,7 +10,7 @@ import { reflechir, type Arsenal } from "../projectiles";
 import type { Coup } from "../persos/types";
 import { B_REVERSE, FENETRE_B_REVERSE, REFLECTEURS } from "./regles";
 import type { Comportement, CtxSpecial, ResultatSpecial } from "./commun";
-import { SPECIAUX_TIGRE } from "./tigre";
+import { SPECIAUX_KIRK } from "./kirk";
 import { SPECIAUX_ELSA } from "./elsa";
 import { SPECIAUX_MIJOTE } from "./mijote";
 import { SPECIAUX_DURIF } from "./durif";
@@ -20,7 +20,7 @@ import { SPECIAUX_MACRON } from "./macron";
 export type { CtxSpecial } from "./commun";
 
 export const SPECIAUX: Readonly<Record<string, Comportement>> = {
-  ...SPECIAUX_TIGRE, ...SPECIAUX_ELSA, ...SPECIAUX_MIJOTE, ...SPECIAUX_DURIF, ...SPECIAUX_TREFLE, ...SPECIAUX_MACRON,
+  ...SPECIAUX_KIRK, ...SPECIAUX_ELSA, ...SPECIAUX_MIJOTE, ...SPECIAUX_DURIF, ...SPECIAUX_TREFLE, ...SPECIAUX_MACRON,
 };
 
 const signe = (v: number): -1 | 0 | 1 => (v > 0 ? 1 : v < 0 ? -1 : 0);

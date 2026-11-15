@@ -87,8 +87,8 @@ describe("interface de La Baston du Midi", () => {
   });
 
   it("config de lancement : joueur au port 0, adversaires ensuite", () => {
-    const { config } = configPourLancer({ ...configLobbyParDefaut(), perso: "durif", adversaires: ["tigre", "elsa"] as IdPerso[] }, 0.5);
-    expect(config.joueurs.map((j) => j.perso)).toEqual(["durif", "tigre", "elsa"]);
+    const { config } = configPourLancer({ ...configLobbyParDefaut(), perso: "durif", adversaires: ["kirk", "elsa"] as IdPerso[] }, 0.5);
+    expect(config.joueurs.map((j) => j.perso)).toEqual(["durif", "kirk", "elsa"]);
     expect(["toit", "parking", "truck"]).toContain(config.stage);
   });
 
@@ -105,7 +105,7 @@ describe("interface de La Baston du Midi", () => {
   it("lobby en ligne : créer, rejoindre par code, liste des parties", () => {
     const actions = new Proxy({}, { get: () => rien }) as never;
     const etat: EtatLobbyEnLigne = { ...etatLobbyInitial(), connexion: "ouverte", liste: [{ code: "ABCD", hote: "Léa", joueurs: 2, places: 6 }] };
-    const html = renderToStaticMarkup(createElement(LobbyBastonEnLigne, { etat, actions, pseudo: "", surPseudo: rien, perso: "tigre", surPerso: rien, surFermer: rien }));
+    const html = renderToStaticMarkup(createElement(LobbyBastonEnLigne, { etat, actions, pseudo: "", surPseudo: rien, perso: "kirk", surPerso: rien, surFermer: rien }));
     expect(html).toContain('aria-label="La Baston du Midi en ligne"');
     expect(html).toMatch(/<button[^>]*>Créer une partie<\/button>/);
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Rejoindre<\/button>/);

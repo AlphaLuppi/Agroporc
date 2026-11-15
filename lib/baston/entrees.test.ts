@@ -19,7 +19,7 @@ const manette = (axes: number[], presses: Record<number, number> = {}): ManetteB
 
 /** Distance d'un wavedash du Tigre avec l'entrée donnée pour l'airdodge. */
 function wavedash(en: EntreeFrame): number {
-  const t = PERSOS.tigre;
+  const t = PERSOS.kirk;
   const e = creerEtatPerso(t, 0, { x: 0, y: 0 }, 1);
   e.sol = 0;
   let prec = entreeNulle();
@@ -106,6 +106,6 @@ describe("entrées", () => {
     expect(c.stage).toBe("hasard");
     expect(c.stocks).toBe(1);
     expect(c.dureeMin).toBe(99);
-    expect(c.perso).toBe("tigre");
+    expect(c.perso).toBe("kirk");
   });
 });

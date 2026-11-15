@@ -97,7 +97,7 @@ interface Style {
 }
 export const STYLES: Record<IdPerso, Style> = {
   // sautille sur ses pattes, griffes devant
-  tigre: { mD: [0.2, 0.5], mG: [0.1, 0.45], buste: 0.2, ecart: 0.12, bassin: 0.42, amp: 0.022, freq: 0.24, course: 0.5, bras: 0.14 },
+  kirk: { mD: [0.2, 0.5], mG: [0.1, 0.45], buste: 0.2, ecart: 0.12, bassin: 0.42, amp: 0.022, freq: 0.24, course: 0.5, bras: 0.14 },
   // louche basse, main libre en garde
   elsa: { mD: [0.17, 0.4], mG: [0.14, 0.52], buste: 0.08, ecart: 0.11, bassin: 0.45, amp: 0.008, freq: 0.08, course: 0.3, bras: 0.16, arme: 0.9 },
   // lourd, campé, la cocotte pend
@@ -175,7 +175,6 @@ function locomotion(e: EtatPerso, x: Ctx): Cibles {
   b.mainD = { x: 0.06 * H - bal * amp, y: (marche ? 0.44 : 0.48) * H - bal * amp * 0.45 };
   b.mainG = { x: 0.06 * H + bal * amp, y: (marche ? 0.44 : 0.48) * H + bal * amp * 0.45 };
   if (e.perso === "durif") { b.mainD = { x: 0.2 * H, y: 0.56 * H + bal * 0.02 * H }; b.mainG = { x: -0.14 * H, y: 0.56 * H - bal * 0.02 * H }; }
-  if (e.perso === "tigre" && !marche) { b.mainD = { x: -0.16 * H, y: 0.5 * H + bal * 0.02 * H }; b.mainG = { x: -0.22 * H, y: 0.46 * H - bal * 0.02 * H }; }
   b.buste = marche ? st.buste + 0.05 : e.action === "dash" ? st.course + 0.12 : st.course;
   b.tete = marche ? 0 : -b.buste * 0.5;
   b.vrille = -bal * 0.5;
@@ -388,8 +387,8 @@ function sansHitbox(e: EtatPerso, base: Cibles, x: Ctx): Cibles {
   if (id === "provocation") {
     const k = geste(f, 14, 14, total - 40, 22), o = Math.sin(f * 0.3);
     switch (e.perso) {
-      case "tigre": // tend la patte et la secoue
-        out.mainD = lerpP(base.mainD, { x: 0.4 * H, y: (0.56 + o * 0.05) * H }, k); out.buste = base.buste + 0.12 * k; out.tete = 0.15 * k; break;
+      case "kirk": // index pointé devant, main gauche sur la hanche
+        out.mainD = lerpP(base.mainD, { x: 0.42 * H, y: (0.62 + o * 0.02) * H }, k); out.mainG = lerpP(base.mainG, { x: -0.06 * H, y: 0.5 * H }, k); out.buste = base.buste + 0.08 * k; out.tete = 0.1 * k; break;
       case "elsa": // mains en porte-voix
         out.mainD = lerpP(base.mainD, { x: 0.14 * H, y: 0.82 * H }, k); out.mainG = lerpP(base.mainG, { x: 0.1 * H, y: 0.8 * H }, k); out.buste = base.buste + (0.15 + o * 0.04) * k; out.tete = 0.2 * k; break;
       case "durif": // bras en croix, le corps s'élève

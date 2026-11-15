@@ -38,7 +38,7 @@ function enChute(id: IdPerso, port: number, x: number, y: number, vy = -1): Etat
 }
 
 /** Perso suspendu au bord droit, prise finie (options disponibles). */
-function suspendu(id: IdPerso = "tigre"): { banc: Banc; e: EtatPerso } {
+function suspendu(id: IdPerso = "kirk"): { banc: Banc; e: EtatPerso } {
   const e = enChute(id, 0, 83, -4);
   const banc = new Banc([e]);
   banc.jusqua(() => e.action === "rebord" && e.fa >= priseRebord(PERSOS[id]), () => [E()]);
@@ -48,7 +48,7 @@ function suspendu(id: IdPerso = "tigre"): { banc: Banc; e: EtatPerso } {
 
 describe("rebord", () => {
   it("saisie automatique en descente, de face, invincible 30 frames", () => {
-    const e = enChute("tigre", 0, 83, -4);
+    const e = enChute("kirk", 0, 83, -4);
     const banc = new Banc([e]);
     banc.jusqua(() => e.action === "rebord", () => [E()], 20);
     expect(e.action).toBe("rebord");
@@ -63,7 +63,7 @@ describe("rebord", () => {
   });
 
   it("de dos hors d'un up-B : pas de saisie", () => {
-    const e = enChute("tigre", 0, 83, -4);
+    const e = enChute("kirk", 0, 83, -4);
     e.dir = 1;
     const banc = new Banc([e]);
     banc.pas([E()], 12);
@@ -71,7 +71,7 @@ describe("rebord", () => {
   });
 
   it("un perso en remontée n'est saisi qu'en descente", () => {
-    const e = enChute("tigre", 0, 83, -12, 3.5);
+    const e = enChute("kirk", 0, 83, -12, 3.5);
     const banc = new Banc([e]);
     let vyAvant = e.vy;
     for (let i = 0; i < 120 && e.action !== "rebord"; i++) { vyAvant = e.vy; banc.pas([E()]); }
@@ -80,7 +80,7 @@ describe("rebord", () => {
   });
 
   it("ledge hog : un seul occupant, l'arrivant n'est pas saisi et tombe", () => {
-    const { banc, e } = suspendu("tigre");
+    const { banc, e } = suspendu("kirk");
     const b = enChute("macron", 1, 83, -2);
     banc.persos.push(b);
     banc.precs.push(entreeNulle());
@@ -92,7 +92,7 @@ describe("rebord", () => {
   });
 
   it("invincibilité : aucune à une reprise sans sol ni coup reçu, rendue après un atterrissage", () => {
-    const { banc, e } = suspendu("tigre");
+    const { banc, e } = suspendu("kirk");
     banc.pas([E({ sy: -80 })]); // lâcher
     expect(e.action).toBe("chute");
     banc.pas([E()], 40); // l'invincibilité de la première prise s'épuise en tombant
@@ -105,14 +105,14 @@ describe("rebord", () => {
     e.x = 40; e.y = 2; e.vy = -1; e.auSol = false; e.sol = -1; changerAction(e, "chute"); e.rebord = -1;
     banc.pas([E()], 3);
     expect(e.prisesRebord).toBe(0);
-    const f = enChute("tigre", 0, 83, -4);
+    const f = enChute("kirk", 0, 83, -4);
     Object.assign(e, { ...f, prisesRebord: e.prisesRebord });
     banc.jusqua(() => e.action === "rebord", () => [E()], 20);
     expect(e.intangible).toBeGreaterThanOrEqual(REBORD.invincibilite - 1);
   });
 
   it("relevé, roulade, attaque et saut du rebord", () => {
-    const releve = suspendu("tigre");
+    const releve = suspendu("kirk");
     releve.banc.pas([E({ sx: -60 })]);
     expect(releve.e.action).toBe("rebordReleve");
     releve.banc.jusqua(() => releve.e.action === "attente", () => [E()], 100);
@@ -120,20 +120,20 @@ describe("rebord", () => {
     expect(releve.e.x).toBeLessThan(80);
     expect(releve.e.rebord).toBe(-1);
 
-    const roule = suspendu("tigre");
+    const roule = suspendu("kirk");
     roule.banc.pas([E({ b: BOUTON.R })]);
     expect(roule.e.action).toBe("rebordRoulade");
     roule.banc.jusqua(() => roule.e.action === "attente", () => [E()], 100);
     expect(roule.e.x).toBeLessThan(releve.e.x - 10);
 
-    const attaque = suspendu("tigre");
+    const attaque = suspendu("kirk");
     attaque.banc.pas([E({ b: BOUTON.A })]);
     expect(attaque.e.action).toBe("coup");
     expect(attaque.e.coup).toBe("ledgeAttaque");
     expect(attaque.e.auSol).toBe(true);
     expect(estIntangible(attaque.e)).toBe(true);
 
-    const saute = suspendu("tigre");
+    const saute = suspendu("kirk");
     const sauts = saute.e.sautsAir;
     saute.banc.pas([E({ b: BOUTON.X })]);
     expect(saute.e.action).toBe("rebordSaut");
@@ -144,13 +144,13 @@ describe("rebord", () => {
   });
 
   it("au-delà de 100 % les options du rebord sont lentes", () => {
-    const o = optionsRebord(PERSOS.tigre, 0), lent = optionsRebord(PERSOS.tigre, 120);
+    const o = optionsRebord(PERSOS.kirk, 0), lent = optionsRebord(PERSOS.kirk, 120);
     expect(lent.releveTotal).toBeGreaterThan(o.releveTotal);
     expect(lent.saut).toBeGreaterThan(o.saut);
   });
 
-  it("ledge dash du Tigre : atterrit sur la scène sans intangibilité résiduelle", () => {
-    const { banc, e } = suspendu("tigre");
+  it("ledge dash de Kirk : atterrit sur la scène sans intangibilité résiduelle", () => {
+    const { banc, e } = suspendu("kirk");
     banc.pas([E({ sx: 80 })]); // lâcher vers l'extérieur
     expect(e.action).toBe("chute");
     banc.pas([E({ b: BOUTON.X, sx: -80 })]); // double saut vers la scène
@@ -169,7 +169,7 @@ describe("rebord", () => {
 
 describe("edge cancel", () => {
   it("aérien qui atterrit au bord et le dépasse : landing lag annulé, chute", () => {
-    const e = creerEtatPerso(PERSOS.tigre, 0, { x: 75, y: 3 }, 1);
+    const e = creerEtatPerso(PERSOS.kirk, 0, { x: 75, y: 3 }, 1);
     e.auSol = false; e.sol = -1; e.vx = 1.5; e.vy = -2;
     changerAction(e, "coup"); e.coup = "nair"; e.fa = 5;
     const banc = new Banc([e]);
@@ -182,7 +182,7 @@ describe("edge cancel", () => {
   });
 
   it("coup au sol (spécial) qui glisse hors du bord : chute", () => {
-    const e = creerEtatPerso(PERSOS.tigre, 0, { x: 78, y: 0 }, 1);
+    const e = creerEtatPerso(PERSOS.kirk, 0, { x: 78, y: 0 }, 1);
     e.sol = 0;
     changerAction(e, "coup"); e.coup = "downB"; e.vx = 2.5;
     const banc = new Banc([e]);

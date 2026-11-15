@@ -55,9 +55,9 @@ function framesActives(e: EtatPerso, banc: Banc, n: number, en: EntreeFrame = E(
 }
 const lancer = (banc: Banc, en: EntreeFrame) => banc.p1(en);
 
-describe("Le Tigre", () => {
+describe("Charlie Kirk", () => {
   it("rugissement laser : part à la frame 4 à 5 u/frame", () => {
-    const t = perso("tigre", 0, 0, 1);
+    const t = perso("kirk", 0, 0, 1);
     const banc = new Banc([t]);
     lancer(banc, E({ b: B }));
     banc.p1(E(), 2);
@@ -71,7 +71,7 @@ describe("Le Tigre", () => {
   });
 
   it("griffe réflecteur : hitbox à la frame 1, jump cancel à la frame 4, renvoie le rugissement", () => {
-    const t = perso("tigre", 0, 0, 1);
+    const t = perso("kirk", 0, 0, 1);
     const banc = new Banc([t]);
     lancer(banc, E({ b: B, sy: -80 }));
     expect(t.coup).toBe("downB");
@@ -81,7 +81,7 @@ describe("Le Tigre", () => {
     banc.p1(E({ b: B | BOUTON.X }));
     expect(t.action).toBe("jumpSquat");
 
-    const a = perso("tigre", 0, -40, 1), b = perso("tigre", 1, 0, -1);
+    const a = perso("kirk", 0, -40, 1), b = perso("kirk", 1, 0, -1);
     const duel = new Banc([a, b]);
     duel.pas([E({ b: B }), E()]);
     let shine = false;
@@ -99,7 +99,7 @@ describe("Le Tigre", () => {
   });
 
   it("bond griffu : hitbox des frames 17 à 20, long déplacement", () => {
-    const t = perso("tigre", 0, -60, 1);
+    const t = perso("kirk", 0, -60, 1);
     const banc = new Banc([t]);
     lancer(banc, E({ b: B, sx: 80 }));
     const x0 = t.x;
@@ -110,7 +110,7 @@ describe("Le Tigre", () => {
   });
 
   it("saut enflammé : charge, départ dans l'une des 8 directions, hitbox à la frame 44, chute spéciale", () => {
-    const t = perso("tigre", 0, 0, 1, 40);
+    const t = perso("kirk", 0, 0, 1, 40);
     const banc = new Banc([t]);
     lancer(banc, E({ b: B, sy: 80 }));
     const f = framesActives(t, banc, 100, E({ sx: 60, sy: 50 }));
@@ -119,7 +119,7 @@ describe("Le Tigre", () => {
     expect(f).not.toContain(36);
     expect(t.action).toBe("chuteSpeciale");
     // départ à 45° (stick à 40°, arrondi à la direction la plus proche des 8)
-    const u = perso("tigre", 0, 0, 1, 40);
+    const u = perso("kirk", 0, 0, 1, 40);
     const b2 = new Banc([u]);
     lancer(b2, E({ b: B, sy: 80 }));
     b2.p1(E({ sx: 60, sy: 50 }), 44);
@@ -289,10 +289,10 @@ describe("Sylvain Durif", () => {
   });
 
   it("halo cosmique : un coup dans la fenêtre est contré, les spores touchent l'attaquant", () => {
-    const d = perso("durif", 0, 0, 1), a = perso("tigre", 1, 9, -1);
+    const d = perso("durif", 0, 0, 1), a = perso("kirk", 1, 9, -1);
     const banc = new Banc([d, a]);
     banc.pas([E({ b: B }), E()], 1);
-    const debut = PERSOS.tigre.coups.ftilt.hitboxes[0].debut;
+    const debut = PERSOS.kirk.coups.ftilt.hitboxes[0].debut;
     banc.pas([E(), E()], Math.max(0, 9 - debut));
     banc.pas([E(), E({ b: BOUTON.A, sx: -50 })]);
     banc.jusqua(() => a.pourcent > 0, () => [E(), E()], 60);
@@ -327,7 +327,7 @@ describe("Sylvain Durif", () => {
 describe("Le chef du Bistrot Trèfle", () => {
   it("coup de couteau chargé : casse un shield plein chargé à fond, pas à vide", () => {
     const essai = (tenue: number) => {
-      const t = perso("trefle", 0, -6, 1), v = perso("tigre", 1, 8, -1);
+      const t = perso("trefle", 0, -6, 1), v = perso("kirk", 1, 8, -1);
       const banc = new Banc([t, v]);
       banc.pas([E({ b: B }), E({ b: BOUTON.R })]);
       banc.pas([E({ b: B }), E({ b: BOUTON.R })], tenue);
@@ -353,7 +353,7 @@ describe("Le chef du Bistrot Trèfle", () => {
   });
 
   it("parade à la planche : contre un coup dans la fenêtre et riposte", () => {
-    const t = perso("trefle", 0, 0, 1), a = perso("tigre", 1, 9, -1);
+    const t = perso("trefle", 0, 0, 1), a = perso("kirk", 1, 9, -1);
     const banc = new Banc([t, a]);
     banc.pas([E({ b: B, sy: -80 }), E({ b: BOUTON.A, sx: -50 })]);
     banc.jusqua(() => a.pourcent > 0 || t.pourcent > 0, () => [E(), E()], 60);
@@ -420,7 +420,7 @@ describe("Macron", () => {
   });
 
   it("Uppercut Jupiter : au contact, frappe vers le haut (frames 84 à 88) ; à vide, s'arrête à la frame 80", () => {
-    const m = perso("macron", 0, -30, 1), v = perso("tigre", 1, 0, -1);
+    const m = perso("macron", 0, -30, 1), v = perso("kirk", 1, 0, -1);
     const banc = new Banc([m, v]);
     banc.pas([E({ b: B, sx: 80 }), E()]);
     banc.jusqua(() => v.pourcent > 0, () => [E(), E()], 100);
@@ -457,7 +457,7 @@ describe("Macron", () => {
 
 describe("techniques et objets", () => {
   it("reverse aerial rush : saut pendant le demi-tour de la course, de dos et l'élan vers l'avant", () => {
-    const t = perso("tigre", 0, -50, 1);
+    const t = perso("kirk", 0, -50, 1);
     const banc = new Banc([t]);
     banc.p1(E({ sx: 80 }));
     banc.jusqua(() => t.action === "course", () => [E({ sx: 80 })], 40);
@@ -471,7 +471,7 @@ describe("techniques et objets", () => {
   });
 
   it("powershield : renvoie un projectile", () => {
-    const a = perso("tigre", 0, -40, 1), b = perso("macron", 1, 0, -1);
+    const a = perso("kirk", 0, -40, 1), b = perso("macron", 1, 0, -1);
     const banc = new Banc([a, b]);
     banc.pas([E({ b: B }), E()]);
     let leve = false;
@@ -497,7 +497,7 @@ describe("techniques et objets", () => {
   });
 
   it("rattrapage : un objet lancé vers un perso qui appuie sur A finit dans sa main", () => {
-    const d = perso("durif", 0, -20, 1), c = perso("tigre", 1, 10, -1);
+    const d = perso("durif", 0, -20, 1), c = perso("kirk", 1, 10, -1);
     const banc = new Banc([d, c]);
     creerObjet(banc.ar, d, "carotte", 0);
     banc.pas([E({ b: BOUTON.Z }), E()]);

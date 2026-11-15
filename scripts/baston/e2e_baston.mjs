@@ -60,7 +60,7 @@ const E = (o = {}) => ({ sx: 0, sy: 0, cx: 0, cy: 0, l: 0, r: 0, b: 0, ...o });
 async function capture(page, nom) { await page.screenshot({ path: join(TAMPON, `${nom}.png`) }); trace("capture", nom); }
 
 /** Ouvre la vue Palantir (code « myrtille »), le panneau « La Baston du Midi », choisit le perso et lance l'entraînement. */
-export async function lancerEntrainement(page, url, perso = "Le Tigre") {
+export async function lancerEntrainement(page, url, perso = "Charlie Kirk") {
   const ouvert = () => page.evaluate(() => !!document.querySelector("aside[aria-label='La Baston du Midi']")).catch(() => false);
   for (let tour = 1; tour <= 6 && !(await ouvert()); tour++) {
     await page.goto(`${url}${PAGE}`, { waitUntil: "domcontentloaded", timeout: 120_000 });
@@ -126,8 +126,8 @@ async function main() {
       await avancer(page, 1);
       await entrees(page, 0, E());
       await avancer(page, 30);
-      const tigre = await etat(page);
-      verifier(tigre.persos[0].action !== "attente" || tigre.persos[0].y === 0, "le saut ne part pas");
+      const kirk = await etat(page);
+      verifier(kirk.persos[0].action !== "attente" || kirk.persos[0].y === 0, "le saut ne part pas");
       await page.evaluate(([x]) => window.__baston.teleporter(0, x - 10, 0), [cible.x]);
       await avancer(page, 20);
       await entrees(page, 0, E({ b: 1, sx: 60 }));

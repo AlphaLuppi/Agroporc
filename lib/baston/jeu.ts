@@ -95,7 +95,6 @@ function matiere(perso: IdPerso | undefined, effet: string, coup: string): Matie
   if (effet === "coupe") return "lame";
   if (perso === "mijote" && (coup.startsWith("fsmash") || coup.startsWith("neutralB"))) return "metal";
   if (perso === "elsa") return "metal";
-  if (perso === "tigre") return "griffe";
   return "poing";
 }
 

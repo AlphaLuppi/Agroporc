@@ -19,7 +19,7 @@ RACINE = os.path.dirname(os.path.dirname(ICI))
 SORTIE = os.path.join(RACINE, "lib", "baston", "persos")
 
 BASES = {
-    "tigre": ("Falco", "Falco", "Falco"),
+    "kirk": ("Falco", "Falco", "Falco"),
     "elsa": ("Link", "Link", "Link"),
     "mijote": ("Ganondorf", "Ganondorf", "Ganondorf"),
     "durif": ("Peach", "Peach", "Peach"),

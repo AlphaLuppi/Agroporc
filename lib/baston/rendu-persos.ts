@@ -84,22 +84,6 @@ const PEAUX: Partial<Record<IdPerso, DefPeau>> = {
       CHAINE("LeftUpLeg", "LeftLeg", "hancheG", "genouG", -1), CHAINE("LeftLeg", "LeftFoot", "genouG", "piedG", -1),
     ],
   },
-  tigre: {
-    // tigre bipède (comme les bots du Battle Royale) : pattes arrière = jambes, pattes avant = bras. Le bassin est l'origine des
-    // hanches (et non les lombaires, au milieu de l'échine : le tigre s'asseyait dans le sol) ; la cuisse est le fémur (hanche →
-    // genou), le tibia va du genou à la cheville en gardant le pli du jarret
-    url: "/tigre/tigre.glb", bassin: "Bone025_013", tete: "Bone017_00",
-    // déformé exprès : jambes allongées de moitié, bras d'un quart, pour une silhouette de bipède
-    etire: { Bone025_013: 1.55, Bone005_03: 1.55, Bone022_026: 1.25, Bone002_017: 1.25 },
-    debout: { arriere: ["Bone026_014", "Bone006_04"], avant: ["Bone023_027", "Bone003_018"], pattes: ["Bone028_016", "Bone008_06", "Bone024_028", "Bone004_019"] },
-    chaines: [
-      CHAINE("Bone015_020", "Bone017_00", "cou", "tete"),
-      CHAINE("Bone022_026", "Bone023_027", "epauleD", "coudeD", 1), CHAINE("Bone023_027", "Bone024_028", "coudeD", "mainD", 1),
-      CHAINE("Bone002_017", "Bone003_018", "epauleG", "coudeG", -1), CHAINE("Bone003_018", "Bone004_019", "coudeG", "mainG", -1),
-      CHAINE("Bone025_013", "Bone026_014", "hancheD", "genouD", 1), CHAINE("Bone026_014", "Bone028_016", "genouD", "piedD", 1),
-      CHAINE("Bone005_03", "Bone006_04", "hancheG", "genouG", -1), CHAINE("Bone006_04", "Bone008_06", "genouG", "piedG", -1),
-    ],
-  },
 };
 
 /** Nom d'os comparé sans le suffixe numérique ni le préfixe Mixamo (« mixamorig:Hips_3 » → « Hips »). */
@@ -275,7 +259,7 @@ export function creerFigure(perso: IdPerso, couleur: number, parent: THREE.Objec
 
   const teinte = new THREE.Color(couleur), blanc = new THREE.Color(0xffffff);
   // accessoires à ressort
-  const queue = new ChaineRessort(5, 0.3, 0.02), cravate = new ChaineRessort(3, 0.4, 0.05), tablier = new ChaineRessort(2, 0.4, 0.05);
+  const cravate = new ChaineRessort(3, 0.4, 0.05), tablier = new ChaineRessort(2, 0.4, 0.05);
   const toque = new ChaineRessort(1, 0.35, 0), meches = [new ChaineRessort(3, 0.3, 0.05), new ChaineRessort(3, 0.24, 0.05), new ChaineRessort(3, 0.36, 0.05)];
 
   let n = 0;
@@ -324,16 +308,6 @@ export function creerFigure(perso: IdPerso, couleur: number, parent: THREE.Objec
       // buste du perso : direction du bassin vers le cou (les accessoires suivent le corps qui penche ou culbute)
       const hx = cou.x - p.j.bassin.x, hy = cou.y - p.j.bassin.y, hn = Math.hypot(hx, hy) || 1, ux = hx / hn, uy = hy / hn;
       switch (perso) {
-        case "tigre": {
-          if (!avecPeau) {
-            seg({ x: t.x - 0.04 * H, y: t.y + 0.05 * H }, { x: t.x - 0.02 * H, y: t.y + 0.11 * H });
-            seg({ x: t.x + 0.04 * H, y: t.y + 0.05 * H }, { x: t.x + 0.02 * H, y: t.y + 0.11 * H });
-          }
-          // queue : part vers l'arrière, remonte, ondule
-          const o = Math.sin(e.frame * 0.12) * 0.004 * H;
-          chaine(queue, { x: p.j.bassin.x - ux * 0.02 * H, y: p.j.bassin.y - uy * 0.02 * H }, -0.085 * H, -0.012 * H + o, -z0, 0.012 * H);
-          break;
-        }
         case "elsa":
           // tablier : pend devant le bassin
           seg(p.j.torse, { x: p.j.bassin.x + 0.05 * H, y: p.j.bassin.y }, z0);

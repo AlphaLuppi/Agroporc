@@ -30,7 +30,7 @@ describe("lobby en ligne", () => {
     expect(e.connexion).toBe("ouverte");
     e = appliquerMessage(e, { t: "session", code: "ABCD", joueur: 3, jeton: "j" });
     expect(e.reprise).toEqual({ code: "ABCD", joueur: 3, jeton: "j" });
-    e = appliquerMessage(e, { t: "salon", salon: { code: "ABCD", phase: "salon", reglages: { stage: "hasard", stocks: 4, dureeMin: 8, equipes: false, tirAllie: true, visible: true }, votesRevanche: [], joueurs: [{ id: 3, nom: "A", perso: "tigre", couleur: 0, equipe: 0, connecte: true, hote: true }] } });
+    e = appliquerMessage(e, { t: "salon", salon: { code: "ABCD", phase: "salon", reglages: { stage: "hasard", stocks: 4, dureeMin: 8, equipes: false, tirAllie: true, visible: true }, votesRevanche: [], joueurs: [{ id: 3, nom: "A", perso: "kirk", couleur: 0, equipe: 0, connecte: true, hote: true }] } });
     expect(suisHote(e)).toBe(true);
     e = appliquerMessage(e, { t: "refus", quoi: "lancer", raison: "joueurs" });
     expect(e.erreur).toContain("2 joueurs");

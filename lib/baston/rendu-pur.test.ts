@@ -46,7 +46,7 @@ describe("anim", () => {
   });
 
   it("en courant, le pied d'appui ne glisse pas au sol", () => {
-    const e = creerEtatPerso(PERSOS.tigre, 0, { x: 0, y: 0 }, 1);
+    const e = creerEtatPerso(PERSOS.kirk, 0, { x: 0, y: 0 }, 1);
     changerAction(e, "course");
     const an = creerAnimateur();
     let glisse = 0, appuis = 0;
@@ -120,7 +120,7 @@ describe("anim", () => {
 
   it("culbute : tourne dans le sens de l'éjection, plus vite quand elle est forte, à l'arrêt pendant le gel", () => {
     const tour = (kbx: number, hitlag = 0) => {
-      const e = creerEtatPerso(PERSOS.tigre, 0, { x: 0, y: 0 }, 1);
+      const e = creerEtatPerso(PERSOS.kirk, 0, { x: 0, y: 0 }, 1);
       e.auSol = false; changerAction(e, "tumble"); e.kbx = kbx; e.hitlag = hitlag;
       const an = creerAnimateur();
       let angle = 0, prec: Pose | null = null;

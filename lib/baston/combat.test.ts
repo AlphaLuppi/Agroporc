@@ -31,7 +31,7 @@ describe("combat", () => {
   it("trade à la même frame : résultat identique en permutant les persos", () => {
     const jouer = (ordre: 0 | 1) => {
       // deux aériens (pas de clank) actifs à la même frame
-      const a = perso("tigre", 0, -3, 1), b = perso("tigre", 1, 3, -1);
+      const a = perso("kirk", 0, -3, 1), b = perso("kirk", 1, 3, -1);
       for (const p of [a, b]) { p.auSol = false; p.y = 40; p.action = "chute"; }
       const persos = ordre === 0 ? [a, b] : [b, a];
       const banc = new Banc(persos, FFA, STAGES.parking);
@@ -47,11 +47,11 @@ describe("combat", () => {
   });
 
   it("clank : deux coups au sol de dégâts proches qui se croisent font rebondir les deux", () => {
-    const hx = PERSOS.tigre.coups.ftilt.hitboxes[0].x;
-    const a = perso("tigre", 0, -hx, 1), b = perso("tigre", 1, hx, -1);
+    const hx = PERSOS.kirk.coups.ftilt.hitboxes[0].x;
+    const a = perso("kirk", 0, -hx, 1), b = perso("kirk", 1, hx, -1);
     const banc = new Banc([a, b]);
     banc.pas([E({ b: BOUTON.A, sx: 50 }), E({ b: BOUTON.A, sx: -50 })]);
-    banc.attendre(PERSOS.tigre.coups.ftilt.hitboxes[0].debut);
+    banc.attendre(PERSOS.kirk.coups.ftilt.hitboxes[0].debut);
     expect(banc.evenements.some((e) => e.t === "clank")).toBe(true);
     expect(a.action).toBe("rebond");
     expect(b.action).toBe("rebond");
@@ -60,23 +60,23 @@ describe("combat", () => {
   });
 
   it("un aérien qui atterrit prend le landing lag L-cancelé, sans aucun bouton", () => {
-    const t = perso("tigre", 0, 0, 1);
+    const t = perso("kirk", 0, 0, 1);
     const banc = new Banc([t]);
     banc.pas([E({ b: BOUTON.X })]);
-    banc.attendre(PERSOS.tigre.attributs.jumpSquat + 1);
+    banc.attendre(PERSOS.kirk.attributs.jumpSquat + 1);
     expect(t.auSol).toBe(false);
     banc.pas([E({ b: BOUTON.A, sx: 80 })]); // fair
     expect(t.coup).toBe("fair");
     let n = 0;
     while (!t.auSol && n++ < 200) banc.attendre(1);
     expect(t.action).toBe("atterrissage");
-    expect(t.lag).toBe(PERSOS.tigre.coups.fair.landingLag);
-    expect(t.lag).toBeLessThan(PERSOS.tigre.coups.fair.landingLagNormal!);
+    expect(t.lag).toBe(PERSOS.kirk.coups.fair.landingLag);
+    expect(t.lag).toBeLessThan(PERSOS.kirk.coups.fair.landingLagNormal!);
   });
 
   it("crouch cancel : moins de knockback accroupi", () => {
     const kb = (accroupi: boolean) => {
-      const a = perso("mijote", 0, -10, 1), b = perso("tigre", 1, 4, -1);
+      const a = perso("mijote", 0, -10, 1), b = perso("kirk", 1, 4, -1);
       b.pourcent = 60;
       const banc = new Banc([a, b]);
       if (accroupi) banc.pas([E(), E({ sy: -80 })], 3);
@@ -91,7 +91,7 @@ describe("combat", () => {
   });
 
   it("staling : le même coup répété fait moins de dégâts", () => {
-    const a = perso("tigre", 0, -4, 1), b = perso("mijote", 1, 4, -1);
+    const a = perso("kirk", 0, -4, 1), b = perso("mijote", 1, 4, -1);
     const banc = new Banc([a, b]);
     const degats: number[] = [];
     for (let k = 0; k < 2; k++) {
@@ -106,12 +106,12 @@ describe("combat", () => {
   });
 
   it("tir allié désactivé : un coéquipier n'inflige rien", () => {
-    const a = perso("tigre", 0, -4, 1, 0), b = perso("macron", 1, 4, -1, 0);
+    const a = perso("kirk", 0, -4, 1, 0), b = perso("macron", 1, 4, -1, 0);
     const banc = new Banc([a, b], { equipes: true, tirAllie: false });
     banc.pas([E({ b: BOUTON.A }), E()]);
     banc.attendre(20);
     expect(b.pourcent).toBe(0);
-    const c = perso("tigre", 0, -4, 1, 0), d = perso("macron", 1, 4, -1, 0);
+    const c = perso("kirk", 0, -4, 1, 0), d = perso("macron", 1, 4, -1, 0);
     const banc2 = new Banc([c, d], { equipes: true, tirAllie: true });
     banc2.pas([E({ b: BOUTON.A }), E()]);
     banc2.attendre(20);
@@ -119,7 +119,7 @@ describe("combat", () => {
   });
 
   it("hitstun et tumble : un gros coup met en tumble pour ⌊KB × 0,4⌋ frames", () => {
-    const a = perso("mijote", 0, -10, 1), b = perso("tigre", 1, 4, -1);
+    const a = perso("mijote", 0, -10, 1), b = perso("kirk", 1, 4, -1);
     b.pourcent = 120;
     const banc = new Banc([a, b]);
     banc.pas([E({ b: BOUTON.A, sx: 80 }), E()]); // fsmash
@@ -131,7 +131,7 @@ describe("combat", () => {
   });
 
   it("DI : l'angle de lancement tourne de 18° au plus", () => {
-    const a = perso("mijote", 0, -10, 1), b = perso("tigre", 1, 4, -1);
+    const a = perso("mijote", 0, -10, 1), b = perso("kirk", 1, 4, -1);
     b.pourcent = 80;
     const banc = new Banc([a, b]);
     banc.pas([E({ b: BOUTON.A, sx: 80 }), E()]);
@@ -147,13 +147,13 @@ describe("combat", () => {
   });
 
   it("knockback de la formule appliqué à la victime", () => {
-    const a = perso("tigre", 0, -4, 1), b = perso("mijote", 1, 4, -1);
+    const a = perso("kirk", 0, -4, 1), b = perso("mijote", 1, 4, -1);
     const banc = new Banc([a, b]);
     banc.pas([E({ b: BOUTON.A }), E()]);
     banc.attendre(10);
     const t = banc.evenements.find((e) => e.t === "touche")!;
     if (t.t !== "touche") throw new Error();
-    const h = PERSOS.tigre.coups.jab1.hitboxes[0];
+    const h = PERSOS.kirk.coups.jab1.hitboxes[0];
     expect(t.kb).toBeCloseTo(knockback({ p: t.degats, d: t.degats, poids: PERSOS.mijote.attributs.poids, kbg: h.kbg, bkb: h.bkb, wdsk: h.wdsk }), 6);
   });
 });
