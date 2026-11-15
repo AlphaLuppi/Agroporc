@@ -221,21 +221,40 @@ const toupie: Famille = {
   },
 };
 
+/** Devant puis derrière (et ainsi de suite) : chaque groupe de hitboxes frappe de son côté, le bout passe sous le corps entre deux. */
 const devantDerriere: Famille = {
   nom: "devantDerriere",
   poses(cx, p) {
     const r = reperes(cx, p);
-    const g2 = r.g.find((g) => (g.hb.x >= 0) !== (r.hb0.x >= 0)) ?? r.dernier;
     const bassinBas = P(r.b0.x, r.sol ? 0.3 : r.b0.y);
-    return [
+    const out: PoseCle[] = [
       { nom: "arme", t: r.tA, interp: "sortie", bout: P(0.05, 0.4), buste: 0.35, tete: -0.1, vrille: -0.6, bassin: bassinBas, ...pieds(r.sol, 0.24, -0.24) },
-      { nom: "frappe", t: { de: "debut" }, interp: r.vite, bout: r.hb0, buste: 0.5, vrille: 1, [r.libre]: P(-0.2, 0.4) },
-      { nom: "fin1", t: r.premier.fin, interp: "lineaire", bout: r.hb0 },
-      { nom: "passage", t: Math.round((r.premier.fin + g2.debut) / 2), bout: P(0, 0.12), buste: 0.6, vrille: 0 },
-      { nom: "frappe2", t: g2.debut, interp: "entree", bout: g2.hb, buste: 0.45, vrille: -1, [r.libre]: P(0.2, 0.4) },
-      { nom: "fin", t: { de: "fin" }, interp: "lineaire", bout: r.hbN },
-      { nom: "suite", t: { de: "fin", d: r.nf }, interp: "sortie", bout: P(r.hbN.x * 0.7, 0.25), buste: 0.3 },
     ];
+    if (p.tourne) {
+      // le corps tourne sur lui-même : un demi-tour à chaque changement de côté, le bout reste devant le corps
+      let tour = 0;
+      r.g.forEach((g, i) => {
+        if (i > 0 && (g.hb.x >= 0) !== (r.g[i - 1].hb.x >= 0)) tour += Math.PI;
+        out.push({ nom: i === 0 ? "frappe" : `frappe${i + 1}`, t: g.debut, interp: "lineaire", bout: P(Math.abs(g.hb.x), g.hb.y), tour, buste: 0.5, vrille: 1 });
+        out.push({ nom: i === r.g.length - 1 ? "fin" : `fin${i + 1}`, t: g.fin, interp: "lineaire", bout: P(Math.abs(g.hb.x), g.hb.y), tour });
+      });
+      const T = Math.ceil(tour / (2 * Math.PI) - 1e-9) * 2 * Math.PI;
+      out.push({ nom: "suite", t: { de: "fin", d: r.nf }, interp: "sortie", bout: P(Math.abs(r.hbN.x) * 0.7, 0.25), buste: 0.3, tour: tour + (T - tour) * 0.6 });
+      out.push({ nom: "arret", t: { de: "total" }, tour: T });
+      return out;
+    }
+    r.g.forEach((g, i) => {
+      const devant = g.hb.x >= 0;
+      if (i > 0) {
+        const prec = r.g[i - 1];
+        const mi = Math.round((prec.fin + g.debut) / 2);
+        if (mi > prec.fin && mi < g.debut) out.push({ nom: `passage${i}`, t: mi, bout: P(0, 0.14), buste: 0.6, vrille: 0 });
+      }
+      out.push({ nom: i === 0 ? "frappe" : `frappe${i + 1}`, t: g.debut, interp: r.vite, bout: g.hb, buste: devant ? 0.5 : 0.45, vrille: devant ? 1 : -1, [r.libre]: P(devant ? -0.2 : 0.2, 0.4) });
+      out.push({ nom: i === r.g.length - 1 ? "fin" : `fin${i + 1}`, t: g.fin, interp: "lineaire", bout: g.hb });
+    });
+    out.push({ nom: "suite", t: { de: "fin", d: r.nf }, interp: "sortie", bout: P(r.hbN.x * 0.7, 0.25), buste: 0.3 });
+    return out;
   },
 };
 

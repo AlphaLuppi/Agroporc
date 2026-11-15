@@ -25,6 +25,6 @@ describe("atelier d'animation", () => {
   });
   it("info : famille et retouche", () => {
     expect(infoAtelier("elsa", "ftilt")).toMatchObject({ famille: "estoc", debut: 14, fin: 17, total: 39 });
-    expect(infoAtelier("kirk", "ftilt").famille).toBeNull();
+    expect(infoAtelier("kirk", "provocation").famille).toBeNull();
   });
 });

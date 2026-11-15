@@ -84,12 +84,15 @@ export function evaluerCoup(e: EtatPerso, base: Cibles, H: number, arme: { longu
   const bout0 = arme && m === "mainD" ? { x: r0.x + Math.cos(arme.garde) * arme.longueur, y: r0.y + Math.sin(arme.garde) * arme.longueur } : r0;
   const bv = valeurCanal(poses, "bout", f, cx, bout0);
   let bout: P2 | null = bv ? fois(bv, H) : null;
-  const actives = cx.coup.hitboxes.filter((h) => f >= h.debut && f <= h.fin);
+  // corps qui tourne sur lui-même : les hitboxes (vues de profil) ramenées dans le repère du corps tourné
+  const cosT = Math.cos(out.tour ?? 0);
+  const versCorps = (h: Hitbox): Hitbox => (Math.abs(cosT) > 0.3 && cosT < 0.999 ? { ...h, x: h.x / cosT } : h);
+  const actives = cx.coup.hitboxes.filter((h) => f >= h.debut && f <= h.fin).map(versCorps);
   if (bout && actives.length) bout = accrocher(bout, actives, 0.3);
   else if (bout) {
     // juste avant ou juste après une frappe : le bout glisse vers la hitbox au lieu d'y sauter
     let poids = 0;
-    const proches = cx.coup.hitboxes.filter((h) => {
+    const proches = cx.coup.hitboxes.map(versCorps).filter((h) => {
       const d = f < h.debut ? h.debut - f : f - h.fin;
       if (d < 1 || d > 3) return false;
       poids = Math.max(poids, 1 - d / 4);

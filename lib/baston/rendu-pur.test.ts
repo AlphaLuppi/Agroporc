@@ -197,9 +197,10 @@ describe("animations des coups (familles de gestes)", () => {
   });
 
   it("continuité : aucun saut de pose d'une frame à l'autre", () => {
+    // seuil de 0,6 H : un coup actif dès la frame 2 (jab de P+) va de la garde à sa hitbox en une ou deux frames
     for (const [id, nom] of classes()) {
       const H = PERSOS[id].attributs.hauteurEcb * 1.15;
-      jouer(id, nom, (f, p, prec) => { if (prec) expect(distancePoses(prec, p), `${id} ${nom} f${f}`).toBeLessThan(0.5 * H); });
+      jouer(id, nom, (f, p, prec) => { if (prec) expect(distancePoses(prec, p), `${id} ${nom} f${f}`).toBeLessThan(0.6 * H); });
     }
   });
 
