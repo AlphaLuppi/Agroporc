@@ -42,6 +42,8 @@ import { EMPLACEMENTS_VOITURES, ROND_POINT, ZONE_APPARITION, positionElsa, trouv
 import { CHEMIN_ROCKET } from "../../lib/rocket/reseau/protocole";
 import { creerPersistanceBr } from "./stats-br";
 import { creerServeurRocket } from "./rocket";
+import { creerServeurBaston } from "./baston";
+import { CHEMIN_BASTON } from "../../lib/baston/reseau/protocole";
 
 const PORT = Number(process.env.PORT) || 8787;
 const TIC_MS = 1000 / 60;
@@ -862,6 +864,8 @@ const http = createServer((req, res) => {
       navigationBots: { recherches: budgetNavigationBr.recherches, noeudsMax: budgetNavigationBr.noeudsMax, enAttente: budgetNavigationBr.enAttente },
       // Rocket Muche en ligne (chemin /rocket) : ses propres compteurs et sa propre boucle
       rocket: rocketServeur.sante(),
+      // La Baston du Midi en ligne (chemin /baston) : ses propres compteurs et sa propre boucle
+      baston: bastonServeur.sante(),
       sallesTiquees: mesuresTic.salles,
       ticMaxMs: Math.round(Math.max(mesuresTic.maxFenetre, mesuresTic.maxPrecedente) * 100) / 100,
       ticsLents: mesuresTic.lents,
@@ -888,15 +892,17 @@ const http = createServer((req, res) => {
 });
 
 const origineAutorisee = (origin: string | undefined): boolean => ORIGINES.length === 0 || ORIGINES.some((o) => o.test(origin as string));
-// `noServer` : un seul écouteur `upgrade` aiguille par chemin. `/rocket` va à Rocket Muche en ligne, tout le reste à l'arène (tout chemin, comme avant)
+// `noServer` : un seul écouteur `upgrade` aiguille par chemin. `/rocket` va à Rocket Muche en ligne, `/baston` à La Baston du Midi, tout le reste à l'arène (tout chemin, comme avant)
 const wss = new WebSocketServer({
   noServer: true,
   maxPayload: TAILLE_MAX_OCTETS,
   verifyClient: ({ origin }: { origin: string }) => origineAutorisee(origin),
 });
 const rocketServeur = creerServeurRocket({ origineAutorisee });
+const bastonServeur = creerServeurBaston({ origineAutorisee });
 http.on("upgrade", (req, socket, head) => {
   if (req.url?.split("?")[0] === CHEMIN_ROCKET) { rocketServeur.upgrade(req, socket, head); return; }
+  if (req.url?.split("?")[0] === CHEMIN_BASTON) { bastonServeur.upgrade(req, socket, head); return; }
   wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, req));
 });
 
@@ -997,6 +1003,7 @@ function arreter(): void {
   persistanceBr.figer();
   for (const c of clients.values()) c.ws.close(1001, "arrêt du serveur");
   rocketServeur.arreter();
+  bastonServeur.arreter();
   wss.close();
   // seul endroit où les stats s'écrivent en synchrone : l'écriture asynchrone en cours n'aurait pas le temps de finir ; ce qu'un départ en
   // cours de partie enregistre encore ensuite est écrit sur-le-champ

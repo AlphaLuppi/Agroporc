@@ -5,6 +5,7 @@
 !lib/fps
 !lib/agroparc3d
 !lib/rocket
+!lib/baston
 !lib/repliques-lasso.ts
 !public/agroparc/scene.json
 !public/agroparc/cachettes.json

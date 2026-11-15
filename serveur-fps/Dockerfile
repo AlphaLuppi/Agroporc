@@ -15,6 +15,8 @@ COPY lib/agroparc3d /depot/lib/agroparc3d
 # Rocket Muche en ligne : moteur de jeu pur et lib/rocket/reseau (le dossier contient aussi des fichiers de rendu que le bundle n'importe pas :
 # esbuild et tsc ne suivent que les imports)
 COPY lib/rocket /depot/lib/rocket
+# La Baston du Midi en ligne : moteur pur et lib/baston/reseau (rendu, sons et jeu présents mais jamais importés par le bundle)
+COPY lib/baston /depot/lib/baston
 # tirage des répliques (sans dépendance), partagé avec le lasso du thème Tigre : importé par lib/fps/vendeuses.ts
 COPY lib/repliques-lasso.ts /depot/lib/repliques-lasso.ts
 RUN npm run typecheck && npm run build

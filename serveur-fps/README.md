@@ -281,6 +281,31 @@ Rocket Muche (mode « Rocket League » de la vue Palantir, `lib/rocket/`) se jou
 * **Essais** : `node scripts/rocket/protocole_rocket.mjs` (sans navigateur), `node scripts/rocket/e2e_rocket_en_ligne.mjs` (deux Chromium, `E2E_RENDU=1` pour la 3D, `E2E_DUREE_S`, `E2E_LATENCE_MS`) et `node scripts/rocket/determinisme_moteurs.mjs` (spec § 10) ; jamais sur le port 8787,
   avec `PDJ_FPS_POLICE=off` et `PDJ_FPS_ZOMBIES_PATROUILLE=off` pour ne pas dépendre des événements de l'arène.
 
+## La Baston du Midi en ligne (chemin `/baston`)
+
+Combat de plateforme de la vue Palantir (`lib/baston/`), de 2 à 6 joueurs en ligne. Spec : `docs/superpowers/specs/2026-11-13-baston-du-midi-design.md` ; contrat :
+`lib/baston/reseau/protocole.ts` (`VERSION_BASTON = 1`, indépendante de l'arène et de Rocket).
+
+* **Chemin** : le même aiguillage `upgrade` de `src/index.ts` envoie `/baston` à `src/baston.ts` (`creerServeurBaston`) ; arène et Rocket inchangés.
+* **Ce que fait `src/baston.ts`** : plafonds de connexions, `bonjour` dans les 10 s (version : `erreur{version}` puis `4001`), jetons de reprise (`crypto.randomBytes(16)`, gardés par la salle ; une reprise
+  ferme l'ancienne socket en `4004`), routage vers `lib/baston/reseau/{registre,salle,validation,limiteur,serialisation}`, boucle à 8 ms (moteur à 60 frames/s, instantanés à 20 Hz),
+  contre-pression (instantanés sautés au-delà de 64 Ko en attente, socket coupée à 1 Mo), ping protocolaire toutes les 5 s (coupée après 15 s sans pong), anti-flood (`4003`).
+  Rien n'est persisté. Une fermeture `1000` est un départ ; toute autre laisse 20 s à la reprise, puis le joueur est retiré du match.
+* **Variables** (facultatives) :
+
+| Variable | Défaut | Rôle |
+| --- | --- | --- |
+| `PDJ_BASTON` | actif | `off` coupe le chemin (`upgrade` répond 404) |
+| `PDJ_BASTON_CONNEXIONS_IP` | `12` | connexions par adresse (refus `1013` au-delà) |
+| `PDJ_BASTON_CONNEXIONS_TOTAL` | `60` | connexions au total |
+| `PDJ_BASTON_SALLES_MAX` | `12` | salons ouverts en même temps |
+| `PDJ_BASTON_SALLES_IP` | `3` | salons créés par adresse |
+
+* **`/sante.baston`** : `salles`, `matchs`, `joueurs`, `connexions`, `ticMaxMs` (dernière minute), `ticsLents` (réveil > 4 ms), `octetsEmis`, `octetsRecus`.
+* **Essais** : `node scripts/baston/protocole_baston.mjs` (sans navigateur, ports libres).
+* **Déploiement** : reconstruire et redéployer ce serveur AVANT la fusion du client (sinon le client se connecte à l'ARÈNE sur `/baston`). Jamais `docker compose down -v`.
+* **Client Next** : `NEXT_PUBLIC_BASTON_WS_URL`, à défaut `NEXT_PUBLIC_FPS_WS_URL` + `/baston`, à défaut `ws://localhost:8787/baston` en local et `wss://pdj-fps.toam.tech/baston` en production.
+
 ## Tests de bout en bout
 
 Depuis la racine, Node 22, Playwright (`npm i --no-save playwright`). Les scripts lancent ce serveur sur un port libre (jamais 8787 : un onglet de développement ouvert sur le site
