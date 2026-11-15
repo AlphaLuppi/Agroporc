@@ -44,8 +44,9 @@ export interface RenduBaston {
 export const couleurDe = (m: MondeBaston, e: EtatPerso): number =>
   COULEURS_PORTS[(m.config.equipes ? e.equipe : e.couleur) % COULEURS_PORTS.length];
 
-export function creerRendu(canvas: HTMLCanvasElement, m: MondeBaston, reduit: boolean): RenduBaston {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+/** `filaire` : ports dessinés en figure filaire seule (atelier d'animation) ; `conserver` : tampon gardé pour les captures. */
+export function creerRendu(canvas: HTMLCanvasElement, m: MondeBaston, reduit: boolean, opts: { filaire?: number[]; conserver?: boolean; sansHurtboxes?: boolean; opaciteHitbox?: number } = {}): RenduBaston {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: !!opts.conserver });
   renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1));
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(C.ground);
@@ -66,7 +67,7 @@ export function creerRendu(canvas: HTMLCanvasElement, m: MondeBaston, reduit: bo
   soleil.position.set(40, 80, 60);
   scene.add(ciel, soleil);
   const figures = new Map<number, FigurePerso>();
-  for (const e of m.persos) figures.set(e.port, creerFigure(e.perso, couleurDe(m, e), jeu));
+  for (const e of m.persos) figures.set(e.port, creerFigure(e.perso, couleurDe(m, e), jeu, !!opts.filaire?.includes(e.port)));
   const effets = creerEffets(jeu, reduit);
 
   // shields, auras, hitboxes : géométries réutilisées
@@ -88,7 +89,7 @@ export function creerRendu(canvas: HTMLCanvasElement, m: MondeBaston, reduit: bo
   const debug = new THREE.Group();
   jeu.add(debug);
   const geoCercle = new THREE.CircleGeometry(1, 20);
-  const matHit = new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0.45, depthWrite: false });
+  const matHit = new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: opts.opaciteHitbox ?? 0.45, depthWrite: false });
   const matHurt = new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.25, depthWrite: false });
   const pool: THREE.Mesh[] = [];
   let w = 1, h = 1;
@@ -125,7 +126,7 @@ export function creerRendu(canvas: HTMLCanvasElement, m: MondeBaston, reduit: bo
       if (hitboxes) {
         for (const e of monde.persos) {
           if (e.action === "elimine" || e.action === "respawn") continue;
-          for (const hb of hurtboxesMonde(e)) for (let t = 0; t <= 1; t += 0.5) cercle(hb.x1 + (hb.x2 - hb.x1) * t, hb.y1 + (hb.y2 - hb.y1) * t, hb.rayon, matHurt);
+          if (!opts.sansHurtboxes) for (const hb of hurtboxesMonde(e)) for (let t = 0; t <= 1; t += 0.5) cercle(hb.x1 + (hb.x2 - hb.x1) * t, hb.y1 + (hb.y2 - hb.y1) * t, hb.rayon, matHurt);
           for (const hb of hitboxesActives(e)) cercle(hb.x, hb.y, hb.h.rayon, matHit);
         }
         for (const p of monde.projectiles) for (const hb of hitboxesMondeProjectile(p)) cercle(hb.x, hb.y, hb.h.rayon, matHit);

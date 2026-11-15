@@ -261,7 +261,8 @@ export class Peau {
   dispose(): void { for (const m of this.mats) m.dispose(); this.racine.removeFromParent(); }
 }
 
-export function creerFigure(perso: IdPerso, couleur: number, parent: THREE.Object3D): FigurePerso {
+/** `filaireSeul` : sans modèle plein (atelier d'animation). */
+export function creerFigure(perso: IdPerso, couleur: number, parent: THREE.Object3D, filaireSeul = false): FigurePerso {
   const groupe = new THREE.Group();
   parent.add(groupe);
   const pos = new Float32Array(SEGMENTS_MAX * 6);
@@ -274,7 +275,7 @@ export function creerFigure(perso: IdPerso, couleur: number, parent: THREE.Objec
   corps.add(lignes);
   groupe.add(corps);
   const defPeau = PEAUX[perso];
-  const peau = defPeau ? new Peau(defPeau, parent as THREE.Group, couleur) : null;
+  const peau = defPeau && !filaireSeul ? new Peau(defPeau, parent as THREE.Group, couleur) : null;
 
   const teinte = new THREE.Color(couleur), blanc = new THREE.Color(0xffffff);
   // accessoires à ressort

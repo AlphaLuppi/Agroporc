@@ -102,6 +102,13 @@ describe("interface de La Baston du Midi", () => {
     expect(readFileSync("app/components/Agroparc3D.tsx", "utf8")).toContain('import("@/lib/baston/jeu")');
   });
 
+  it("atelier d'animation : page de développement seulement, rien en import statique hors des types", () => {
+    expect(readFileSync("app/dev/baston-atelier/page.tsx", "utf8")).toMatch(/NODE_ENV === "production"\) notFound\(\)/);
+    const src = readFileSync("app/dev/baston-atelier/AtelierBaston.tsx", "utf8").split("\n").filter((l) => /^\s*import\s/.test(l) && !/^\s*import\s+type\s/.test(l)).join("\n");
+    expect(src).not.toMatch(/@\/lib\/baston\/(atelier|rendu|anim|jeu|camera|stages)["']/);
+    for (const f of ["app/components/Agroparc3D.tsx", ...readdirSync("app/components/baston").map((f) => join("app/components/baston", f))]) expect(readFileSync(f, "utf8"), f).not.toContain("atelier");
+  });
+
   it("lobby en ligne : créer, rejoindre par code, liste des parties", () => {
     const actions = new Proxy({}, { get: () => rien }) as never;
     const etat: EtatLobbyEnLigne = { ...etatLobbyInitial(), connexion: "ouverte", liste: [{ code: "ABCD", hote: "Léa", joueurs: 2, places: 6 }] };
