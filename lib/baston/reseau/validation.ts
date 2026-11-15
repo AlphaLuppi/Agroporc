@@ -31,8 +31,14 @@ export function lireMessageClient(brut: string): MessageClient | null {
       return { t: "bonjour", v: m.v, nom: m.nom, ...(r ? { reprise: { code: r.code as string, joueur: r.joueur as number, jeton: r.jeton as string } } : {}) };
     }
     case "liste": case "quitter": case "lancer": case "revanche": case "emprunt": return { t: m.t };
-    case "creer": { const r = m.reglages === undefined ? {} : reglages(m.reglages); return r ? { t: "creer", reglages: r } : null; }
-    case "rejoindre": return chaine(m.code, 8) ? { t: "rejoindre", code: m.code } : null;
+    case "creer": {
+      const r = m.reglages === undefined ? {} : reglages(m.reglages);
+      if (!r || (m.nom !== undefined && !chaine(m.nom, 64))) return null;
+      return { t: "creer", reglages: r, ...(m.nom !== undefined ? { nom: m.nom as string } : {}) };
+    }
+    case "rejoindre":
+      if (!chaine(m.code, 8) || (m.nom !== undefined && !chaine(m.nom, 64))) return null;
+      return { t: "rejoindre", code: m.code, ...(m.nom !== undefined ? { nom: m.nom as string } : {}) };
     case "equipe": return entier(m.equipe, 0, 5) ? { t: "equipe", equipe: m.equipe } : null;
     case "couleur": return entier(m.couleur, 0, 5) ? { t: "couleur", couleur: m.couleur } : null;
     case "perso": return (ID_PERSOS as readonly unknown[]).includes(m.perso) ? { t: "perso", perso: m.perso as IdPerso } : null;

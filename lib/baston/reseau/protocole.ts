@@ -76,8 +76,8 @@ export interface ResumeSalle { code: string; hote: string; joueurs: number; plac
 export type MessageClient =
   | { t: "bonjour"; v: number; nom: string; reprise?: { code: string; joueur: number; jeton: string } }
   | { t: "liste" }
-  | { t: "creer"; reglages?: Partial<ReglagesSalle> }
-  | { t: "rejoindre"; code: string }
+  | { t: "creer"; reglages?: Partial<ReglagesSalle>; nom?: string }
+  | { t: "rejoindre"; code: string; nom?: string }
   | { t: "quitter" }
   | { t: "equipe"; equipe: number }
   | { t: "perso"; perso: IdPerso }

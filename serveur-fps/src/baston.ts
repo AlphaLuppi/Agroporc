@@ -140,6 +140,8 @@ export function creerServeurBaston(options: OptionsServeurBaston): ServeurBaston
   }
 
   function traiterMessage(c: Connexion, m: MessageClient, ms: number): void {
+    // le nom saisi au lobby après la connexion part avec `creer` / `rejoindre`
+    if ((m.t === "creer" || m.t === "rejoindre") && m.nom !== undefined && !c.salle) c.nom = m.nom.trim().slice(0, 16) || c.nom;
     switch (m.t) {
       case "bonjour": return;
       case "liste": envoyer(c, { t: "liste", salles: registre.lister() }); return;

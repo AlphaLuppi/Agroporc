@@ -124,3 +124,12 @@ describe("jeu en ligne contre une salle locale", () => {
     }
   });
 });
+
+import { lireMessageClient } from "./validation";
+describe("validation du nom à la création", () => {
+  it("creer et rejoindre portent le nom saisi au lobby", () => {
+    expect(lireMessageClient(JSON.stringify({ t: "creer", nom: "Léa" }))).toEqual({ t: "creer", reglages: {}, nom: "Léa" });
+    expect(lireMessageClient(JSON.stringify({ t: "rejoindre", code: "ABCD", nom: "Tom" }))).toEqual({ t: "rejoindre", code: "ABCD", nom: "Tom" });
+    expect(lireMessageClient(JSON.stringify({ t: "rejoindre", code: "ABCD", nom: 3 }))).toBeNull();
+  });
+});

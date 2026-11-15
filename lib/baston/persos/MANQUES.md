@@ -45,3 +45,7 @@ Les durées viennent des tables (rukaidata) ; les déplacements des spéciaux so
 - **Macron** (`ESTIME_MACRON`) : élan de l'uppercut 2,2 u/frame (frames 10 à 35), détection recréée d'après le script (taille 4, frames 15 à 35) ; saisie 2,4, rebond 2,5 ; glissade 3 au sol, 2,8 / −3 en l'air.
 - **Objets** (`OBJ`) : vitesses de lancer (3,6 devant / derrière, 4,6 en haut / en bas), portée de ramassage et de rattrapage 10 u, gravité minimale 0,12, friction 0,2. Lancer instantané (pas d'animation de lancer).
 - **B-reverse** : fenêtre des frames 1 à 3 (`FENETRE_B_REVERSE`).
+
+## En ligne
+
+Rien de propre aux persos : le serveur joue les mêmes tables. Limites de la v1 en ligne : pas de spectateur ni de lien d'invitation (le code à 4 lettres se donne à la main), WebSocket seulement (une perte TCP retarde les entrées d'un RTO), déterminisme entre moteurs JavaScript non démontré (le rollback à chaque instantané tient le monde d'accord, ne pas espacer les instantanés exacts).

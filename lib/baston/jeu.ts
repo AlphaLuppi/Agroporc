@@ -196,7 +196,8 @@ export function creerJeuBaston(canvas: HTMLCanvasElement, opts: OptionsJeuBaston
     dernier = t;
     if (enLigne) {
       // en ligne : la source avance le monde prédit jusqu'à la frame affichée ; le menu ne gèle rien
-      const locale = captureEnCours() ? entreeNulle() : entreeDepuisSources({ touches }, lireManette(), reglages.liaisons);
+      // crochet des essais : `__baston.entrees(monPort, e)` remplace l'entrée lue (elle part au serveur comme une vraie)
+      const locale = imposees.get(portLocal) ?? (captureEnCours() ? entreeNulle() : entreeDepuisSources({ touches }, lireManette(), reglages.liaisons));
       if (appuye(locale, entreePrec, BOUTON.START)) definirPause(!enPause);
       entreePrec = locale;
       const frameAvant = m.frame;

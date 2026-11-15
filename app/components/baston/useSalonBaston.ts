@@ -131,8 +131,8 @@ export function useSalonBaston({ actif, nom, perso }: { actif: boolean; nom: str
   const envoyer = useCallback((m: MessageClient) => { const c = clientRef.current; if (c) plusTard(() => c.envoyer(m)); }, []);
 
   const actions = useMemo<ActionsSalonBaston>(() => ({
-    creer: (reglages) => envoyer({ t: "creer", ...(reglages ? { reglages } : {}) }),
-    rejoindre: (code) => envoyer({ t: "rejoindre", code: code.trim().toUpperCase() }),
+    creer: (reglages) => envoyer({ t: "creer", nom: nettoyerPseudo(nomRef.current) || "Anonyme", ...(reglages ? { reglages } : {}) }),
+    rejoindre: (code) => envoyer({ t: "rejoindre", code: code.trim().toUpperCase(), nom: nettoyerPseudo(nomRef.current) || "Anonyme" }),
     quitter() {
       effacerReprise(stockageSession());
       clientRef.current?.definirReprise(null);
