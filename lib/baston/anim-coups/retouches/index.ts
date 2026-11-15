@@ -1,5 +1,8 @@
 /** Retouches par coup, fusionnées par-dessus les poses de la famille (un fichier par perso). */
 import type { IdPerso } from "../../persos/types";
 import type { Retouche } from "../types";
+import { RETOUCHES_ELSA } from "./elsa";
 
-export const RETOUCHES: Partial<Record<IdPerso, Partial<Record<string, Retouche>>>> = {};
+export const RETOUCHES: Partial<Record<IdPerso, Partial<Record<string, Retouche>>>> = {
+  elsa: RETOUCHES_ELSA,
+};

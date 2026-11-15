@@ -118,7 +118,7 @@ export default function AtelierBaston() {
           g.strokeStyle = "#334"; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
         });
         setFrame(s.frame);
-        return out.toDataURL("image/png");
+        return out.toDataURL("image/webp", 0.82);
       },
     };
     window.__bastonAtelier = crochet;

@@ -14,7 +14,7 @@ export const CLASSEMENT: Partial<Record<IdPerso, Partial<Record<string, Classe>>
     ftilt: C("estoc"), utilt: C("uppercut"), dtilt: C("balayageBas"), dash: C("estoc", { fente: 1.5 }),
     fsmash: C("parDessus"), fsmash2: C("uppercut"), usmash: C("serie"), dsmash: C("devantDerriere"),
     nair: C("piedSorti"), fair: C("parDessus"), bair: C("piedArriere"), uair: C("uppercut"), dair: C("pique"),
-    grab: C("prise"), dashGrab: C("prise"), pummel: C("prise"), fthrow: C("prise"), bthrow: C("prise"), uthrow: C("prise"), dthrow: C("prise"),
+    grab: C("prise"), dashGrab: C("prise"), pummel: C("prise"), fthrow: C("prise", undefined, "piedD"), bthrow: C("prise", undefined, "piedD"), uthrow: C("prise"), dthrow: C("prise"),
     getupAttaque: C("devantDerriere"), ledgeAttaque: C("balayageBas"),
     neutralB: C("tir"), neutralBAir: C("tir"), sideB: C("tir"), sideBAir: C("tir"), downB: C("tir"), downBAir: C("tir"),
     upB: C("toupie"), upBAir: C("toupie"),

@@ -23,9 +23,14 @@ export const coupsDe = (perso: IdPerso): string[] => Object.keys(PERSOS[perso].c
 /** Frames d'une planche : 6 au plus, triées, distinctes, dans le coup. */
 export function framesCles(c: Coup): number[] {
   let l: number[];
-  if (c.hitboxes.length) {
+  // frite chargée : bandée (frame tenue), fin de la charge, tir
+  if (c.special === "fleche") l = [0, 1, 59, 62, 70];
+  else if (c.hitboxes.length) {
     const debut = Math.min(...c.hitboxes.map((h) => h.debut)), fin = Math.max(...c.hitboxes.map((h) => h.fin));
-    l = [0, debut - framesDetente(debut) - 1, debut - 1, debut, Math.round((debut + fin) / 2), fin + 3];
+    // une frappe de plus par groupe de hitboxes (coups en plusieurs temps), à la place de la détente puis du milieu
+    const autres = [...new Set(c.hitboxes.map((h) => h.debut))].filter((d) => d > debut).sort((a, b) => a - b).slice(0, 2);
+    const souples = [debut - 1, Math.round((debut + fin) / 2)].slice(0, Math.max(0, 2 - autres.length));
+    l = [0, debut - framesDetente(debut) - 1, ...souples, debut, ...autres, fin + 3];
   } else {
     const t = c.apparitions?.[0] ?? c.lancer?.frame ?? c.prise?.[0] ?? Math.round(c.total / 3);
     l = [0, t - 4, t, t + 4, c.total - 1];

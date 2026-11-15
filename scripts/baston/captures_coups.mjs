@@ -2,7 +2,7 @@
 /**
  * La Baston du Midi : planches des coups (atelier d'animation `/dev/baston-atelier`). Une planche par coup, 4 à 6 frames clés, modèle
  * plein à gauche et figure filaire à droite, hitboxes en rouge. Un Chromium headless + `next dev` sur un port libre (ou E2E_URL).
- * Planches écrites dans un dossier temporaire puis copiées dans E2E_OUT (défaut : docs/medias/baston-coups/<perso>/<coup>.png) :
+ * Planches écrites dans un dossier temporaire puis copiées dans E2E_OUT (défaut : docs/medias/baston-coups/<perso>/<coup>.webp) :
  * un fichier créé dans le dépôt pendant le scénario recharge `next dev`.
  *
  * Usage : node scripts/baston/captures_coups.mjs [perso] [coup…]   (sans perso : tous ; sans coup : tous les coups du perso)
@@ -60,7 +60,7 @@ async function main() {
         await dormir(premier ? 4000 : 150);
         premier = false;
         const url64 = await page.evaluate(() => window.__bastonAtelier.planche());
-        writeFileSync(join(TAMPON, perso, `${coup}.png`), Buffer.from(url64.split(",")[1], "base64"));
+        writeFileSync(join(TAMPON, perso, `${coup}.webp`), Buffer.from(url64.split(",")[1], "base64"));
         n++;
       }
       console.log(`OK ${perso} (${coups.length} coups)`);
