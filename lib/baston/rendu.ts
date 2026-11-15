@@ -14,6 +14,8 @@ import { hitboxesMondeProjectile } from "./projectiles";
 import { creerRenduStage, type RenduStage } from "./rendu-stages";
 import { COULEURS_PORTS, creerFigure, type FigurePerso } from "./rendu-persos";
 import { creerBulleShield, type BulleShield } from "./rendu-shield";
+import { creerRenduProjectiles } from "./rendu-projectiles";
+import { PERSOS } from "./persos";
 import { SHIELD } from "./formules";
 import { creerEffets, OPACITE_DISCRETE, type GestionEffets } from "./effets";
 import { CAMERA, type Cadre } from "./camera";
@@ -69,6 +71,8 @@ export function creerRendu(canvas: HTMLCanvasElement, m: MondeBaston, reduit: bo
   const figures = new Map<number, FigurePerso>();
   for (const e of m.persos) figures.set(e.port, creerFigure(e.perso, couleurDe(m, e), jeu, !!opts.filaire?.includes(e.port)));
   const effets = creerEffets(jeu, reduit);
+  const projectiles = creerRenduProjectiles(jeu);
+  const tirage = (o: { perso: keyof typeof PERSOS; type: string; tirage: number }) => (o.tirage >= 0 ? PERSOS[o.perso].projectiles.find((p) => p.id === o.type)?.tirages?.[o.tirage]?.id : undefined);
 
   // shields, auras, hitboxes : géométries réutilisées
   const geoBulle = new THREE.SphereGeometry(1, 40, 28);
@@ -115,6 +119,7 @@ export function creerRendu(canvas: HTMLCanvasElement, m: MondeBaston, reduit: bo
         a.visible = visible && e.action === "coup" && e.charge > 0;
         if (a.visible) { a.position.set(e.x, e.y + H * 0.5, -1); a.scale.setScalar(H * (0.6 + 0.02 * (monde.frame % 10))); (a.material as THREE.MeshBasicMaterial).opacity = OPACITE_DISCRETE * (0.5 + Math.min(0.5, e.charge / 120)); }
       }
+      projectiles.maj(monde.projectiles, monde.objets, monde.frame, tirage);
       // hitboxes et hurtboxes (entraînement)
       debug.visible = hitboxes;
       let k = 0;
@@ -159,6 +164,7 @@ export function creerRendu(canvas: HTMLCanvasElement, m: MondeBaston, reduit: bo
       for (const pf of plateformes.values()) (pf.material as THREE.Material).dispose();
       geoBulle.dispose(); geoAura.dispose(); geoPlateforme.dispose(); geoCercle.dispose(); matHit.dispose(); matHurt.dispose();
       effets.dispose();
+      projectiles.dispose();
       stage.dispose();
       ciel.dispose(); soleil.dispose();
       post.dispose();
