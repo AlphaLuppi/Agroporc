@@ -13,7 +13,9 @@ import { bulleShield, enShield } from "./defense";
 import { hitboxesMondeProjectile } from "./projectiles";
 import { creerRenduStage, type RenduStage } from "./rendu-stages";
 import { COULEURS_PORTS, creerFigure, type FigurePerso } from "./rendu-persos";
-import { creerEffets, type GestionEffets } from "./effets";
+import { creerBulleShield, type BulleShield } from "./rendu-shield";
+import { SHIELD } from "./formules";
+import { creerEffets, OPACITE_DISCRETE, type GestionEffets } from "./effets";
 import { CAMERA, type Cadre } from "./camera";
 import { interpolerPose, type P2, type Pose } from "./anim";
 import { persoDe, type EtatPerso } from "./perso";
@@ -68,16 +70,16 @@ export function creerRendu(canvas: HTMLCanvasElement, m: MondeBaston, reduit: bo
   const effets = creerEffets(jeu, reduit);
 
   // shields, auras, hitboxes : géométries réutilisées
-  const geoBulle = new THREE.IcosahedronGeometry(1, 1);
-  const shields = new Map<number, THREE.LineSegments>();
+  const geoBulle = new THREE.SphereGeometry(1, 40, 28);
+  const shields = new Map<number, BulleShield>();
   const geoAura = new THREE.RingGeometry(0.9, 1, 32);
   const auras = new Map<number, THREE.Mesh>();
   // plateformes de réapparition (une par perso, visibles pendant qu'il y attend)
   const geoPlateforme = new THREE.EdgesGeometry(new THREE.BoxGeometry(18, 1.2, 10));
   const plateformes = new Map<number, THREE.LineSegments>();
   for (const e of m.persos) {
-    const s = new THREE.LineSegments(new THREE.WireframeGeometry(geoBulle), new THREE.LineBasicMaterial({ color: couleurDe(m, e), transparent: true, opacity: 0.7 }));
-    s.visible = false; jeu.add(s); shields.set(e.port, s);
+    const s = creerBulleShield(geoBulle, couleurDe(m, e));
+    jeu.add(s.mesh); shields.set(e.port, s);
     const a = new THREE.Mesh(geoAura, new THREE.MeshBasicMaterial({ color: 0xfff1b8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     a.visible = false; jeu.add(a); auras.set(e.port, a);
     const pf = new THREE.LineSegments(geoPlateforme, new THREE.LineBasicMaterial({ color: couleurDe(m, e) }));
@@ -106,11 +108,11 @@ export function creerRendu(canvas: HTMLCanvasElement, m: MondeBaston, reduit: bo
         pf.visible = e.action === "respawn" && e.fa >= 60;
         if (pf.visible) pf.position.set(e.x, e.y - 0.6, 0);
         const s = shields.get(e.port)!;
-        s.visible = visible && enShield(e);
-        if (s.visible) { const b = bulleShield(e); s.position.set(b.x, b.y, 0); s.scale.setScalar(b.r); s.rotation.y = monde.frame * 0.02; }
+        s.mesh.visible = visible && enShield(e);
+        if (s.mesh.visible) { const b = bulleShield(e); s.mesh.position.set(b.x, b.y, 0); s.mesh.scale.setScalar(b.r); s.maj(monde.frame, e.shield, SHIELD.sante); }
         const a = auras.get(e.port)!;
         a.visible = visible && e.action === "coup" && e.charge > 0;
-        if (a.visible) { a.position.set(e.x, e.y + H * 0.5, -1); a.scale.setScalar(H * (0.6 + 0.02 * (monde.frame % 10))); (a.material as THREE.MeshBasicMaterial).opacity = 0.25 + Math.min(0.5, e.charge / 120); }
+        if (a.visible) { a.position.set(e.x, e.y + H * 0.5, -1); a.scale.setScalar(H * (0.6 + 0.02 * (monde.frame % 10))); (a.material as THREE.MeshBasicMaterial).opacity = OPACITE_DISCRETE * (0.5 + Math.min(0.5, e.charge / 120)); }
       }
       // hitboxes et hurtboxes (entraînement)
       debug.visible = hitboxes;
@@ -151,7 +153,7 @@ export function creerRendu(canvas: HTMLCanvasElement, m: MondeBaston, reduit: bo
     },
     dispose() {
       for (const f of figures.values()) f.dispose();
-      for (const s of shields.values()) { s.geometry.dispose(); (s.material as THREE.Material).dispose(); }
+      for (const s of shields.values()) s.dispose();
       for (const a of auras.values()) (a.material as THREE.Material).dispose();
       for (const pf of plateformes.values()) (pf.material as THREE.Material).dispose();
       geoBulle.dispose(); geoAura.dispose(); geoPlateforme.dispose(); geoCercle.dispose(); matHit.dispose(); matHurt.dispose();

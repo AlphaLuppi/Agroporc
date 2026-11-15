@@ -49,6 +49,8 @@ const MATIERES: Record<string, RVB> = {
   normal: [1, 0.85, 0.5], feu: [1, 0.5, 0.15], electrique: [0.6, 0.92, 1], coupe: [0.95, 1, 1], glace: [0.6, 0.85, 1],
   tenebres: [0.75, 0.35, 1], planter: [0.7, 0.9, 0.4], reflecteur: [0.5, 0.8, 1],
 };
+/** Opacité de départ des cercles discrets (esquive aérienne, lancer, aura d'un coup chargé) : presque invisibles. */
+export const OPACITE_DISCRETE = 0.07;
 const matiere = (v?: string): RVB => MATIERES[v ?? "normal"] ?? MATIERES.normal;
 const hexDe = (c: RVB) => new THREE.Color(c[0], c[1], c[2]).getHex();
 const rvbDe = (hex: number, k = 1): RVB => { const c = new THREE.Color(hex); return [c.r * k, c.g * k, c.b * k]; };
@@ -135,9 +137,9 @@ export function creerEffets(parent: THREE.Object3D, reduit: boolean): GestionEff
     formes.push(f);
   };
   /** Anneau qui grandit de r0 à r1 en ralentissant, aplati de `aplat` en hauteur. */
-  const anneau = (o: P2, couleur: number, r0: number, r1: number, vie: number, aplat = 1, z = -2) =>
+  const anneau = (o: P2, couleur: number, r0: number, r1: number, vie: number, aplat = 1, z = -2, opacite = 1) =>
     // un grand anneau garde un trait fin (l'épaisseur suit l'échelle)
-    forme(r1 > 14 ? geoAnneauFin : geoAnneau, couleur, o, vie, (k, obj, m) => { const r = r0 + (r1 - r0) * sortie(k); obj.scale.set(r, r * aplat, 1); m.opacity = (1 - k) * (1 - k); }, z);
+    forme(r1 > 14 ? geoAnneauFin : geoAnneau, couleur, o, vie, (k, obj, m) => { const r = r0 + (r1 - r0) * sortie(k); obj.scale.set(r, r * aplat, 1); m.opacity = opacite * (1 - k) * (1 - k); }, z);
   const rayons = (o: P2, angle: number, couleur: number, vie: number, k: number, colonne = false) => {
     const n = colonne ? 6 : 18;
     const p = new Float32Array(n * 6);
@@ -226,7 +228,8 @@ export function creerEffets(parent: THREE.Object3D, reduit: boolean): GestionEff
           case "anneau": {
             if (!o || f.port === undefined) break;
             if (f.variante === "saut") anneau(o, 0xcfefff, 2, 7 + 5 * i, f.duree, 0.28);
-            else if (f.variante === "esquive") anneau(o, 0xffffff, 3, 9 + 6 * i, f.duree);
+            // esquive aérienne et lancer : à peine visible (le scintillement suffit)
+            else if (f.variante === "esquive") anneau(o, 0xffffff, 3, 9 + 6 * i, f.duree, 1, -2, OPACITE_DISCRETE);
             else if (f.variante === "parfait") { anneau(o, 0xffffff, 4, 14 + 8 * i, f.duree); anneau(o, 0x9be9ff, 2, 9 + 6 * i, f.duree + 4); }
             else anneau(o, ctx.couleur(f.port), 8, 12 + 6 * i, f.duree);
             break;
