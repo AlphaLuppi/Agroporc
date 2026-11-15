@@ -1,6 +1,6 @@
 # La Baston du Midi : animations des coups
 
-Statut : validée dans son principe (2026-11-15), à détailler par le plan. Prime sur la partie « poses des coups » de `2026-11-13-baston-du-midi-design.md` là où elles divergent.
+Statut : implémentée (2026-11-15, plan `docs/superpowers/plans/2026-11-15-baston-animations.md`) : familles, atelier, Elsa retouchée et validée, cinq autres persos classés (retouche du Macron Punch). Écarts demandés par le joueur pendant l'implémentation : hitboxes du B haut d'Elsa en anneau, prise en capsule, B haut prioritaire en diagonale, tap jump désactivé par défaut, projectiles dessinés, vraies armes, persos du pack réduits à l'affichage. Prime sur la partie « poses des coups » de `2026-11-13-baston-du-midi-design.md` là où elles divergent.
 
 ## Pourquoi
 
