@@ -250,6 +250,14 @@ export class Peau {
       if (cible.lengthSq() < 1e-9) continue;
       this.viser(os, enfant, cible.normalize());
     }
+    // coup qui tourne sur lui-même : tout le modèle pivote autour de la verticale qui passe par les pieds du perso
+    if (p.tour) {
+      const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.tour);
+      const pivot = new THREE.Vector3(e.x, 0, 0);
+      r.position.sub(pivot).applyQuaternion(q).add(pivot);
+      r.quaternion.premultiply(q);
+      r.updateWorldMatrix(true, true);
+    }
   }
   set visible(v: boolean) { this.racine.visible = v; }
   /** Transparence (intangibilité qui clignote), 1 = opaque. */
@@ -309,6 +317,7 @@ export function creerFigure(perso: IdPerso, couleur: number, parent: THREE.Objec
       if (!e.visible) return;
       groupe.position.set(e.x, e.y, 0);
       groupe.scale.set(e.dir, 1, 1);
+      groupe.rotation.y = p.tour ?? 0;
       mat.opacity = e.intangible && Math.floor(e.frame / 3) % 2 === 0 ? 0.45 : 1;
       peau?.opacite(mat.opacity);
       const H = e.hauteur;

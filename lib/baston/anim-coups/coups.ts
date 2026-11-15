@@ -66,7 +66,7 @@ export function evaluerCoup(e: EtatPerso, base: Cibles, H: number, arme: { longu
   const out: Cibles = { ...base };
   const repos: Record<string, number | P2> = {
     bassin: fois(base.bassin, 1 / H), mainD: fois(base.mainD, 1 / H), mainG: fois(base.mainG, 1 / H), piedD: fois(base.piedD, 1 / H), piedG: fois(base.piedG, 1 / H),
-    buste: base.buste, tete: base.tete, vrille: base.vrille, etire: base.etire, rot: base.rot, angleArme: arme?.garde ?? 0,
+    buste: base.buste, tete: base.tete, vrille: base.vrille, etire: base.etire, rot: base.rot, angleArme: arme?.garde ?? 0, tour: 0,
   };
   for (const k of CANAUX_P2) {
     if (k === "bout") continue;

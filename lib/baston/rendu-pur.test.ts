@@ -233,6 +233,17 @@ describe("animations des coups (familles de gestes)", () => {
     for (let k = 10; k <= 70; k++) { e.charge = k; const p = an.poser(e); expect(distancePoses(prec, p)).toBeLessThan(0.02 * H); prec = p; }
   });
 
+  it("tourbillon d'Elsa : le corps tourne sur lui-même et s'arrête de face", () => {
+    const tours: number[] = [];
+    jouer("elsa", "upB", (_f, p) => tours.push(p.tour ?? 0));
+    expect(Math.max(...tours)).toBeGreaterThan(4 * Math.PI);
+    const fin = tours[tours.length - 1];
+    expect(Math.abs(Math.cos(fin) - 1)).toBeLessThan(1e-6);
+    // hitboxes tout autour d'elle : devant et derrière
+    const xs = PERSOS.elsa.coups.upB.hitboxes.map((h) => h.x);
+    expect(Math.min(...xs)).toBeLessThan(-5); expect(Math.max(...xs)).toBeGreaterThan(5);
+  });
+
   it("tourné à gauche : même pose (repère du perso)", () => {
     for (const nom of ["fsmash", "dair", "upB"]) {
       const d: Pose[] = [], g: Pose[] = [];

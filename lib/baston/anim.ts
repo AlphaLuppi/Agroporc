@@ -30,7 +30,8 @@ export interface P2 { x: number; y: number }
 export interface ArmeTenue { x: number; y: number; angle: number; longueur: number }
 /** Segment qui frappe (du milieu du membre à son bout, ou de la main à la pointe de l'arme) pendant la détente et l'accompagnement. */
 export interface Frappe { a: P2; b: P2; arme: boolean }
-export interface Pose { j: Record<Joint, P2>; arme: ArmeTenue | null; frappe?: Frappe | null }
+/** `tour` : rotation du corps entier autour de la verticale passant par les pieds (rad), pour les coups qui tournent sur eux-mêmes. */
+export interface Pose { j: Record<Joint, P2>; arme: ArmeTenue | null; frappe?: Frappe | null; tour?: number }
 
 /** Arme tenue en main droite, longueur en fraction de la hauteur du perso. */
 export const ARMES: Partial<Record<IdPerso, { nom: string; longueur: number }>> = {
@@ -86,6 +87,8 @@ export interface Cibles {
   arme?: P2;
   /** membre (ou arme) qui laisse une traînée */
   traine?: Membre | "arme";
+  /** tour du corps sur lui-même (rad) */
+  tour?: number;
 }
 
 /** Garde, démarche et rebond de chaque perso (fractions de la hauteur). */
@@ -792,7 +795,9 @@ function construire(e: EtatPerso, c: Cibles, H: number, tete: P2, angleArme: num
   let frappe: Frappe | null = null;
   if (c.traine === "arme" && arme) frappe = { a: { x: arme.x, y: arme.y }, b: { x: arme.x + Math.cos(arme.angle) * arme.longueur, y: arme.y + Math.sin(arme.angle) * arme.longueur }, arme: true };
   else if (c.traine && c.traine !== "arme") frappe = { a: j[MILIEU[c.traine]], b: j[c.traine], arme: false };
-  return { j, arme, frappe };
+  // corps qui tourne sur lui-même : le segment qui frappe est vu de profil (projeté sur le plan du jeu)
+  if (c.tour && frappe) { const k = Math.cos(c.tour); frappe = { ...frappe, a: { x: frappe.a.x * k, y: frappe.a.y }, b: { x: frappe.b.x * k, y: frappe.b.y } }; }
+  return c.tour ? { j, arme, frappe, tour: c.tour } : { j, arme, frappe };
 }
 
 interface EtatAnim {
@@ -853,7 +858,7 @@ export function creerAnimateur(): Animateur {
         const t = lisse((s.depuis + 1) / s.fondu);
         const j = {} as Record<Joint, P2>;
         for (const k of JOINTS) j[k] = lerpP(s.depart.j[k], cible.j[k], t);
-        p = { j, arme: cible.arme ? { ...cible.arme, x: j.mainD.x, y: j.mainD.y } : null, frappe: cible.frappe };
+        p = { j, arme: cible.arme ? { ...cible.arme, x: j.mainD.x, y: j.mainD.y } : null, frappe: cible.frappe, ...(cible.tour ? { tour: cible.tour } : {}) };
       }
       s.derniere = p;
       return p;
@@ -867,5 +872,8 @@ export function interpolerPose(a: Pose, b: Pose, t: number): Pose {
   const j = {} as Record<Joint, P2>;
   for (const k of JOINTS) j[k] = lerpP(a.j[k], b.j[k], t);
   const arme = b.arme ? { ...b.arme, x: j.mainD.x, y: j.mainD.y, angle: a.arme ? a.arme.angle + ecartAngle(a.arme.angle, b.arme.angle) * t : b.arme.angle } : null;
-  return { j, arme, frappe: b.frappe };
+  // un tour qui s'arrête (retour à 0 depuis un multiple de 2π) n'est pas rejoué à l'envers : saut direct
+  const ta = a.tour ?? 0, tb = b.tour ?? 0;
+  const tour = Math.abs(tb - ta) > Math.PI ? tb : ta + (tb - ta) * t;
+  return tour ? { j, arme, frappe: b.frappe, tour } : { j, arme, frappe: b.frappe };
 }

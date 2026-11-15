@@ -104,6 +104,14 @@ ANCRE = {
 }
 # coups qui frappent des deux côtés : les fenêtres de frames alternent devant / derrière
 DEUX_COTES = {"dsmash", "getupAttaque"}
+# coups qui frappent tout autour du perso (tourbillon de Link) : hitboxes en anneau à hauteur du buste, devant, derrière et au centre
+AUTOUR = {("Link", "upB"), ("Link", "upBAir")}
+
+
+def autour(hid, H, air):
+    """Position (x, y) d'une hitbox d'un coup qui frappe tout autour : id 0 devant, 1 derrière, 2 au centre, 3 au-dessus."""
+    y = (0.55 if air else 0.5) * H
+    return [(0.62 * H, y), (-0.62 * H, y), (0.0, y), (0.0, y + 0.35 * H)][min(3, hid)]
 
 EFFETS = {"Normal": "normal", "Fire": "feu", "Electric": "electrique", "Slash": "coupe", "Bury": "planter",
           "Darkness": "tenebres", "Freezing": "glace", "Aura": "normal", "Magic": "normal"}
@@ -274,6 +282,8 @@ def hitboxes(id_coup, base, pages, offset, page, H, compteur):
         # bornage : la portée de la base reste autour du perso (au plus 1,5 H au-dessus, 1,8 H devant)
         x = round(max(-1.8 * H, min(1.8 * H, x)), 2)
         y = round(min(1.5 * H, y), 2)
+        if (base, id_coup) in AUTOUR:
+            x, y = (round(v, 2) for v in autour(hid, H, id_coup.endswith("Air")))
         if id_coup == "nair" or id_coup in ("downB", "downBAir") and base == "Falco":
             x = round(max(-1.8 * H, min(1.8 * H, abs(le_long) * (1 if hid % 2 == 0 else -1))), 2)
         wd = int(row["WDSK"]) if row.get("WDSK") not in (None, "") else (sc["wdsk"] if sc else 0)

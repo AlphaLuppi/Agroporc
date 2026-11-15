@@ -12,9 +12,9 @@ export type Instant = number | { de: "debut" | "fin" | "total" | "charge"; d?: n
 /** Courbe du segment qui ARRIVE sur la pose. */
 export type Interp = "lisse" | "lineaire" | "sortie" | "entree" | "rebond" | "palier";
 
-export type Canal = "bassin" | "buste" | "tete" | "vrille" | "bout" | "angleArme" | "mainD" | "mainG" | "piedD" | "piedG" | "etire" | "rot";
+export type Canal = "bassin" | "buste" | "tete" | "vrille" | "bout" | "angleArme" | "mainD" | "mainG" | "piedD" | "piedG" | "etire" | "rot" | "tour";
 export const CANAUX_P2 = ["bassin", "bout", "mainD", "mainG", "piedD", "piedG"] as const;
-export const CANAUX_NOMBRE = ["buste", "tete", "vrille", "angleArme", "etire", "rot"] as const;
+export const CANAUX_NOMBRE = ["buste", "tete", "vrille", "angleArme", "etire", "rot", "tour"] as const;
 
 export interface PoseCle {
   /** nom stable, cible des retouches */
@@ -28,6 +28,8 @@ export interface PoseCle {
   angleArme?: number;
   mainD?: P2; mainG?: P2; piedD?: P2; piedG?: P2;
   etire?: number; rot?: number;
+  /** tour du corps entier sur lui-même autour de la verticale (rad, cumulé : 2π = un tour) */
+  tour?: number;
   /** la traînée part de cette pose et dure jusqu'à la suivante */
   trainee?: boolean;
 }

@@ -197,24 +197,27 @@ const pietinement: Famille = {
   },
 };
 
+/**
+ * Toupie : le perso tourne sur lui-même (canal `tour`), l'arme ou le bras tendu à l'horizontale devant lui ; vu de profil, le bout passe
+ * devant, au centre et derrière. Un tour toutes les `periode` frames (8 par défaut) de la première à la dernière frame active.
+ */
 const toupie: Famille = {
   nom: "toupie",
   poses(cx, p) {
     const r = reperes(cx, p);
-    const rayon = Math.max(0.3, Math.abs(r.hb0.x));
-    const y = r.hb0.y;
-    const out: PoseCle[] = [
-      { nom: "arme", t: r.tA, interp: "sortie", bout: P(-0.3 * r.A, y), angleArme: Math.PI, vrille: -1, buste: 0.1, bassin: P(r.b0.x, r.b0.y - (r.sol ? 0.05 : 0)), [r.libre]: P(0.25, 0.6) },
+    const devant = P(Math.max(0.5, Math.abs(r.hb0.x)), r.hb0.y);
+    const tours = Math.max(1, Math.round((cx.fin - cx.debut + 2) / (p.periode ?? 8)));
+    const T = tours * 2 * Math.PI;
+    const bras = { bout: devant, angleArme: 0, vrille: 1, [r.libre]: P(-0.32, devant.y + 0.04) };
+    return [
+      // élan : le corps se tourne à l'opposé, l'arme part derrière
+      { nom: "arme", t: r.tA, interp: "sortie", ...bras, tour: -0.9 * Math.PI, buste: 0.12, bassin: P(r.b0.x, r.b0.y - (r.sol ? 0.04 : 0)) },
+      { nom: "frappe", t: { de: "debut" }, interp: "lineaire", ...bras, tour: 0, buste: 0.05 },
+      { nom: "fin", t: { de: "fin" }, interp: "lineaire", ...bras, tour: T },
+      // le dernier tour s'amortit, puis le corps reste de face (T est un multiple de 2π : aucun retour en arrière)
+      { nom: "suite", t: { de: "fin", d: r.nf }, interp: "sortie", tour: T + 0.6 * Math.PI, bout: P(devant.x * 0.8, devant.y - 0.1) },
+      { nom: "arret", t: { de: "total" }, interp: "lisse", tour: T + 2 * Math.PI },
     ];
-    // tours de la toupie : un demi-tour toutes les `periode` frames entre le début et la fin
-    const periode = Math.max(3, Math.round((p.periode ?? 6)));
-    let k = 0;
-    for (let f = cx.debut; f <= cx.fin; f += periode, k++) {
-      const devant = k % 2 === 0;
-      out.push({ nom: k === 0 ? "frappe" : `tour${k}`, t: f, interp: k === 0 ? "entree" : "lineaire", bout: devant ? r.hb0 : P(-rayon * 0.9, y), angleArme: devant ? 0 : Math.PI, vrille: devant ? 1 : -1, [r.libre]: P(devant ? -0.25 : 0.25, 0.62) });
-    }
-    out.push({ nom: "suite", t: { de: "fin", d: r.nf }, interp: "sortie", bout: P(rayon * 0.8, y - 0.1), vrille: 0.5 });
-    return out;
   },
 };
 
