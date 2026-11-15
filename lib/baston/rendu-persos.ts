@@ -8,7 +8,8 @@
  */
 import * as THREE from "three";
 import { clone as clonerSquelette } from "three/examples/jsm/utils/SkeletonUtils.js";
-import type { Joint, P2, Pose } from "./anim";
+import { ARMES, type Joint, type P2, type Pose } from "./anim";
+import { creerModeleArme, libererArme, type NomArme } from "./armes-modeles";
 import { sansHalo } from "../fps/rendu";
 import type { IdPerso } from "./persos/types";
 import { PEAUX, type Chaine, type DefPeau } from "./peaux";
@@ -278,6 +279,11 @@ export function creerFigure(perso: IdPerso, couleur: number, parent: THREE.Objec
   const peau = defPeau && !filaireSeul ? new Peau(defPeau, parent as THREE.Group, couleur) : null;
 
   const teinte = new THREE.Color(couleur), blanc = new THREE.Color(0xffffff);
+  // vraie arme en main (louche, couteau, cocotte)
+  const defArme = ARMES[perso];
+  const arme = defArme ? creerModeleArme(defArme.nom as NomArme) : null;
+  const matsArme: THREE.MeshStandardMaterial[] = [];
+  if (arme) { arme.visible = false; groupe.add(arme); arme.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) matsArme.push(m.material as THREE.MeshStandardMaterial); }); }
   // accessoires à ressort
   const cravate = new ChaineRessort(3, 0.4, 0.05), tablier = new ChaineRessort(2, 0.4, 0.05);
   const toque = new ChaineRessort(1, 0.35, 0), meches = [new ChaineRessort(3, 0.3, 0.05), new ChaineRessort(3, 0.24, 0.05), new ChaineRessort(3, 0.36, 0.05)];
@@ -365,12 +371,14 @@ export function creerFigure(perso: IdPerso, couleur: number, parent: THREE.Objec
           chaine(cravate, { x: cou.x + 0.02 * H, y: cou.y - 0.02 * H }, 0.01 * H, -0.075 * H, z0);
           break;
       }
-      if (p.arme) {
-        const a = p.arme;
-        const bout = { x: a.x + Math.cos(a.angle) * a.longueur, y: a.y + Math.sin(a.angle) * a.longueur };
-        seg(a, bout, z0);
-        if (perso === "elsa") cercle(bout, 0.05 * H, z0, 8);
-        if (perso === "mijote") cercle(bout, 0.07 * H, z0, 8);
+      if (arme) {
+        arme.visible = !!p.arme;
+        if (p.arme) {
+          arme.position.set(p.arme.x, p.arme.y, z0);
+          arme.rotation.z = p.arme.angle;
+          arme.scale.setScalar(p.arme.longueur);
+          for (const m of matsArme) { m.emissive.setRGB(e.flash * 0.7, e.flash * 0.7, e.flash * 0.7); m.opacity = mat.opacity; m.transparent = mat.opacity < 1; }
+        }
       }
       geo.setDrawRange(0, n * 2);
       geo.attributes.position.needsUpdate = true;
@@ -382,6 +390,7 @@ export function creerFigure(perso: IdPerso, couleur: number, parent: THREE.Objec
     dispose() {
       geo.dispose();
       mat.dispose();
+      if (arme) libererArme(arme);
       peau?.dispose();
       groupe.removeFromParent();
     },

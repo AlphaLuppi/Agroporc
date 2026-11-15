@@ -36,7 +36,7 @@ export interface Pose { j: Record<Joint, P2>; arme: ArmeTenue | null; frappe?: F
 export const ARMES: Partial<Record<IdPerso, { nom: string; longueur: number }>> = {
   elsa: { nom: "louche", longueur: 0.36 },
   trefle: { nom: "couteau", longueur: 0.42 },
-  mijote: { nom: "cocotte", longueur: 0.22 },
+  mijote: { nom: "cocotte", longueur: 0.32 },
 };
 
 /** Frames d'un fondu entre deux actions. */

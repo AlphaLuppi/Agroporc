@@ -50,7 +50,7 @@ export default function AtelierBaston() {
     }
     const { monde, poses } = m.atelier.etatAtelier(s.perso, s.coup, s.frame, { air: s.air ?? undefined, charge: s.charge });
     // cadre fixe et serré sur les deux persos (la caméra du jeu ne descend pas si près)
-    const cadre = { x: 6, y: monde.persos[0].y + 5, distance: 72 };
+    const cadre = { x: 6, y: monde.persos[0].y + 7, distance: 76 };
     scene.current.rendu.rendre(monde, poses, poses, 1, cadre, s.hitboxes);
   };
 
