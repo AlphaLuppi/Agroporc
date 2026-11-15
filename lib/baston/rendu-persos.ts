@@ -10,6 +10,7 @@ import { clone as clonerSquelette } from "three/examples/jsm/utils/SkeletonUtils
 import type { Joint, P2, Pose } from "./anim";
 import { sansHalo } from "../fps/rendu";
 import type { IdPerso } from "./persos/types";
+import { PEAUX, type Chaine, type DefPeau } from "./peaux";
 
 /** Couleurs des ports (FFA) et des équipes, lisibles sur le fond sombre du Palantir. */
 export const COULEURS_PORTS = [0xff5a5a, 0x5aa8ff, 0xffd34d, 0x5aff8c, 0xd77bff, 0xff9d3d];
@@ -64,28 +65,6 @@ export interface FigurePerso {
   dispose(): void;
 }
 
-/** Chaînes d'os visées sur le squelette de `anim.ts` : os du GLB, son enfant, joints de départ et d'arrivée. */
-interface Chaine { os: string; enfant: string; de: Joint; vers: Joint; z: number }
-interface DefPeau {
-  url: string; bassin: string; tete: string;
-  /** os allongés le long de leur axe (et leurs descendants avec eux) : proportions plus humaines */
-  etire?: Record<string, number>; debout?: { arriere: string[]; avant: string[]; pattes: string[] }; chaines: Chaine[];
-}
-
-const CHAINE = (os: string, enfant: string, de: Joint, vers: Joint, z = 0): Chaine => ({ os, enfant, de, vers, z });
-const PEAUX: Partial<Record<IdPerso, DefPeau>> = {
-  macron: {
-    url: "/macron/macron.glb", bassin: "Hips", tete: "Head",
-    chaines: [
-      CHAINE("Spine", "Spine2", "bassin", "torse"), CHAINE("Neck", "Head", "cou", "tete"),
-      CHAINE("RightArm", "RightForeArm", "epauleD", "coudeD", 1), CHAINE("RightForeArm", "RightHand", "coudeD", "mainD", 1),
-      CHAINE("LeftArm", "LeftForeArm", "epauleG", "coudeG", -1), CHAINE("LeftForeArm", "LeftHand", "coudeG", "mainG", -1),
-      CHAINE("RightUpLeg", "RightLeg", "hancheD", "genouD", 1), CHAINE("RightLeg", "RightFoot", "genouD", "piedD", 1),
-      CHAINE("LeftUpLeg", "LeftLeg", "hancheG", "genouG", -1), CHAINE("LeftLeg", "LeftFoot", "genouG", "piedG", -1),
-    ],
-  },
-};
-
 /** Nom d'os comparé sans le suffixe numérique ni le préfixe Mixamo (« mixamorig:Hips_3 » → « Hips »). */
 const memeNom = (nom: string, cle: string) => nom.replace(/_\d+$/, "").replace(/^mixamorig:?/, "") === cle;
 
@@ -94,34 +73,44 @@ class Peau {
   racine = new THREE.Group();
   private os = new Map<string, THREE.Bone>();
   private repos = new Map<THREE.Bone, THREE.Quaternion>();
+  private reposP = new Map<THREE.Bone, THREE.Vector3>();
   pret = false;
   private echelle = 1;
-  private mats: THREE.MeshBasicMaterial[] = [];
-  private base = new THREE.Color();
+  private mats: (THREE.MeshBasicMaterial | THREE.MeshStandardMaterial)[] = [];
+  private bases: THREE.Color[] = [];
   private blanc = new THREE.Color(2.4, 2.4, 2.4);
   constructor(private def: DefPeau, parent: THREE.Group, couleur: number) {
-    const charger = def.url.includes("macron")
-      ? import("../macron3d/modele").then((m) => m.chargerModele())
-      : import("../tigre3d/modele").then((m) => m.chargerModele());
-    charger.then((m) => {
-      const copie = clonerSquelette(m.scene);
+    const charger: Promise<THREE.Object3D> = def.url.startsWith("/baston/")
+      ? import("./modeles").then((m) => m.chargerModeleBaston(def.url))
+      : import("../macron3d/modele").then((m) => m.chargerModele()).then((m) => m.scene);
+    charger.then((scene) => {
+      const copie = clonerSquelette(scene);
+      // le pack Quaternius garde ses nœuds dans une pose d'animation : on repart de la pose de liaison
+      copie.traverse((o) => { const sk = o as THREE.SkinnedMesh; if (sk.isSkinnedMesh) sk.skeleton.pose(); });
+      const caches = new Set(def.caches ?? []);
       copie.traverse((o) => {
         if ((o as THREE.Bone).isBone) {
           const b = o as THREE.Bone;
           this.os.set(b.name, b);
           this.repos.set(b, b.quaternion.clone());
+          this.reposP.set(b, b.position.clone());
         }
         const sk = o as THREE.SkinnedMesh;
         if (sk.isSkinnedMesh) {
           sk.frustumCulled = false;
-          // modèle plein avec sa texture d'origine, sans éclairage, à peine teinté de la couleur du joueur (deux Tigres se distinguent),
-          // opaque et hors du halo du bloom (une fourrure claire sature l'écran)
           const origine = (Array.isArray(sk.material) ? sk.material[0] : sk.material) as THREE.MeshStandardMaterial;
+          if (caches.has(origine.name)) { sk.visible = false; return; }
+          // teinte de la couleur du joueur, légère (deux joueurs du même perso se distinguent) ; opaque et hors du halo du bloom
+          const propre = def.couleurs?.[origine.name];
           const teinte = new THREE.Color(0xffffff).lerp(new THREE.Color(couleur), 0.22);
-          if (!origine.map && origine.color) teinte.multiply(origine.color);
-          const mat = new THREE.MeshBasicMaterial({ map: origine.map ?? null, color: teinte });
+          if (propre !== undefined) teinte.multiply(new THREE.Color(propre));
+          else if (!origine.map && origine.color) teinte.multiply(origine.color);
+          // modèle du site (Macron) : texture d'origine sans éclairage ; pack : facettes éclairées
+          const mat: THREE.MeshBasicMaterial | THREE.MeshStandardMaterial = def.eclaire
+            ? new THREE.MeshStandardMaterial({ color: teinte, flatShading: true, roughness: 1, metalness: 0 })
+            : new THREE.MeshBasicMaterial({ map: origine.map ?? null, color: teinte });
           sansHalo(mat);
-          this.base.copy(mat.color);
+          this.bases.push(mat.color.clone());
           this.mats.push(mat);
           sk.material = mat;
         }
@@ -159,6 +148,7 @@ class Peau {
   poser(p: Pose, e: EtatAffiche, H: number): void {
     if (!this.pret) return;
     for (const [b, q] of this.repos) b.quaternion.copy(q);
+    for (const [b, p0] of this.reposP) b.position.copy(p0);
     const r = this.racine;
     r.position.set(0, 0, 0); r.quaternion.identity(); r.scale.setScalar(1);
     r.updateWorldMatrix(true, true);
@@ -224,7 +214,15 @@ class Peau {
       const genou = o.clone().addScaledVector(u, a).addScaledVector(perp, h * cote);
       this.viser(o1, o2, genou.sub(o).normalize());
       const o2m = this.monde(o2);
-      this.viser(o2, o3, t.sub(o2m).normalize());
+      const dir3 = t.sub(o2m).normalize();
+      this.viser(o2, o3, dir3);
+      // pied hors de la chaîne (pack Quaternius) : posé au bout du tibia, dans le repère de son parent
+      if (o3 === this.trouver(this.def.pieds?.D ?? "") || o3 === this.trouver(this.def.pieds?.G ?? "")) {
+        const bout = o2m.addScaledVector(dir3, l2);
+        (o3.parent ?? this.racine).updateWorldMatrix(true, false);
+        o3.position.copy((o3.parent ?? this.racine).worldToLocal(bout));
+        o3.updateWorldMatrix(false, true);
+      }
     }
     for (const c of this.def.chaines) {
       if (faites.has(c)) continue;
@@ -237,7 +235,7 @@ class Peau {
   }
   set visible(v: boolean) { this.racine.visible = v; }
   /** Éclat blanc (coup reçu, charge). */
-  flash(k: number): void { for (const m of this.mats) m.color.copy(this.base).multiplyScalar(1 + 1.6 * k).lerp(this.blanc, k * 0.3); }
+  flash(k: number): void { this.mats.forEach((m, i) => m.color.copy(this.bases[i]).multiplyScalar(1 + 1.6 * k).lerp(this.blanc, k * 0.3)); }
   /** Libère les matériaux de la peau (les textures restent au modèle partagé). */
   dispose(): void { for (const m of this.mats) m.dispose(); this.racine.removeFromParent(); }
 }

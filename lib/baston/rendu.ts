@@ -58,6 +58,11 @@ export function creerRendu(canvas: HTMLCanvasElement, m: MondeBaston, reduit: bo
   scene.add(stage.groupe);
   const jeu = new THREE.Group();
   scene.add(jeu);
+  // lumières des modèles low poly des persos (matériaux à facettes) ; sans effet sur les matériaux sans éclairage du décor et des effets
+  const ciel = new THREE.HemisphereLight(0xffffff, 0x445566, 2.2);
+  const soleil = new THREE.DirectionalLight(0xffffff, 1.5);
+  soleil.position.set(40, 80, 60);
+  scene.add(ciel, soleil);
   const figures = new Map<number, FigurePerso>();
   for (const e of m.persos) figures.set(e.port, creerFigure(e.perso, couleurDe(m, e), jeu));
   const effets = creerEffets(jeu, reduit);
@@ -152,6 +157,7 @@ export function creerRendu(canvas: HTMLCanvasElement, m: MondeBaston, reduit: bo
       geoBulle.dispose(); geoAura.dispose(); geoPlateforme.dispose(); geoCercle.dispose(); matHit.dispose(); matHurt.dispose();
       effets.dispose();
       stage.dispose();
+      ciel.dispose(); soleil.dispose();
       post.dispose();
       renderer.dispose();
     },
