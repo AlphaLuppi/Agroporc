@@ -2,7 +2,7 @@
  * Atelier d'animation (développement seulement, PUR) : un coup figé à une frame, sur deux persos identiques (le premier avec son modèle,
  * le second en figure filaire), et le choix des frames clés d'une planche de captures. Lu par `app/dev/baston-atelier/`.
  */
-import { creerAnimateur, framesDetente, type Pose } from "./anim";
+import { creerAnimateur, framesDetente, hauteurPose, type Pose } from "./anim";
 import { changerAction } from "./perso";
 import { creerMonde, type MondeBaston } from "./match";
 import { configParDefaut } from "./config";
@@ -62,7 +62,7 @@ export function etatAtelier(perso: IdPerso, coup: string, frame: number, opts: {
 export function infoAtelier(perso: IdPerso, coup: string): { famille: string | null; retouche: boolean; debut: number; fin: number; total: number } {
   const { monde } = etatAtelier(perso, coup, 0);
   const e = monde.persos[0];
-  const H = PERSOS[perso].attributs.hauteurEcb * 1.15;
+  const H = hauteurPose(perso, PERSOS[perso].attributs.hauteurEcb);
   const c = PERSOS[perso].coups[coup as "jab1"]!;
   const ctx = contexteCoup(e, H, 0, { x: 0, y: 0.45 * H });
   const hb = c.hitboxes;

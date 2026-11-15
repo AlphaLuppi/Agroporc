@@ -19,7 +19,7 @@ import { PERSOS } from "./persos";
 import { SHIELD } from "./formules";
 import { creerEffets, OPACITE_DISCRETE, type GestionEffets } from "./effets";
 import { CAMERA, type Cadre } from "./camera";
-import { interpolerPose, type P2, type Pose } from "./anim";
+import { hauteurPose, interpolerPose, type P2, type Pose } from "./anim";
 import { persoDe, type EtatPerso } from "./perso";
 import type { MondeBaston } from "./match";
 
@@ -107,7 +107,7 @@ export function creerRendu(canvas: HTMLCanvasElement, m: MondeBaston, reduit: bo
         const pc = cour.get(e.port), pp = prec.get(e.port) ?? pc;
         const visible = e.action !== "elimine" && !(e.action === "respawn" && e.fa < 60);
         if (!pc || !pp) { f.poser({ j: {} as Pose["j"], arme: null }, { x: 0, y: 0, dir: 1, frame: 0, hauteur: 1, intangible: false, visible: false, flash: 0 }); continue; }
-        const H = persoDe(e).attributs.hauteurEcb * 1.15;
+        const H = hauteurPose(e.perso, persoDe(e).attributs.hauteurEcb);
         f.poser(interpolerPose(pp, pc, alpha), { x: e.x, y: e.y, dir: e.dir, frame: monde.frame, hauteur: H, intangible: e.intangible > 0 || e.invincible > 0, visible, flash: e.hitlag > 0 && (e.action === "hitstun" || e.action === "tumble" || e.kbAttente > 0) ? 1 : e.action === "coup" && e.charge > 0 ? 0.25 + 0.25 * Math.sin(monde.frame * 0.9) : 0 });
         const pf = plateformes.get(e.port)!;
         pf.visible = e.action === "respawn" && e.fa >= 60;

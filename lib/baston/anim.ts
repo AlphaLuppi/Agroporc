@@ -40,6 +40,15 @@ export const ARMES: Partial<Record<IdPerso, { nom: string; longueur: number }>> 
   mijote: { nom: "cocotte", longueur: 0.32 },
 };
 
+/**
+ * Taille affichée de chaque perso par rapport à sa hauteur d'ECB (pose et modèle) : les modèles low poly du pack, à grosse tête,
+ * paraissaient plus grands que Macron (modèle réaliste) ; ils sont réduits, Macron garde sa taille. Rendu seulement : ECB, hurtboxes
+ * et hitboxes ne changent pas (le corps va chercher ses hitboxes par l'allonge, cf. `atteindre`).
+ */
+export const TAILLE_AFFICHEE: Record<IdPerso, number> = { kirk: 0.84, elsa: 0.84, mijote: 0.84, durif: 0.84, trefle: 0.84, macron: 1 };
+/** Hauteur de la pose d'un perso (unités de Melee). */
+export const hauteurPose = (perso: IdPerso, hauteurEcb: number): number => hauteurEcb * 1.15 * TAILLE_AFFICHEE[perso];
+
 /** Frames d'un fondu entre deux actions. */
 export const FONDU = 6;
 
@@ -822,7 +831,7 @@ export function creerAnimateur(): Animateur {
   return {
     poser(e) {
       const A = persoDe(e).attributs;
-      const H = A.hauteurEcb * 1.15;
+      const H = hauteurPose(e.perso, A.hauteurEcb);
       const lx = (e.vx + e.kbx) * e.dir, ly = e.vy + e.kby;
       let s = etats.get(e.port);
       if (!s) { s = { groupe: groupe(e), depuis: FONDU, fondu: FONDU, depart: null, derniere: null, rot: 0, tete: { x: 0, y: 0 }, vTete: { x: 0, y: 0 }, lx, ly, dir: e.dir, haut: null }; etats.set(e.port, s); }
