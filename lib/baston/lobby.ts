@@ -20,10 +20,12 @@ export interface ConfigLobby {
   pseudo: string;
   /** adversaires d'entraînement (persos immobiles, 1 à 5) */
   adversaires: IdPerso[];
+  /** stick vers le haut = saut (désactivé par défaut) */
+  tapJump: boolean;
 }
 
 export const configLobbyParDefaut = (): ConfigLobby => ({
-  stage: "hasard", stocks: 4, dureeMin: 8, equipes: false, tirAllie: true, perso: "kirk", pseudo: "", adversaires: ["macron"],
+  stage: "hasard", stocks: 4, dureeMin: 8, equipes: false, tirAllie: true, perso: "kirk", pseudo: "", adversaires: ["macron"], tapJump: false,
 });
 
 const borne = (v: unknown, a: number, b: number, d: number): number =>
@@ -51,6 +53,7 @@ export function normaliserConfigLobby(brut: unknown): ConfigLobby {
     perso: (ID_PERSOS as readonly string[]).includes(s.perso as string) ? (s.perso as IdPerso) : d.perso,
     pseudo: nettoyerPseudo(s.pseudo),
     adversaires: adversaires.length > 0 ? adversaires : d.adversaires,
+    tapJump: s.tapJump === true,
   };
 }
 
@@ -74,7 +77,7 @@ export function ecrireConfigLobby(c: Readonly<ConfigLobby>, s: StockageMinimal |
 export function configPourLancer(c: Readonly<ConfigLobby>, alea: number): { config: ConfigMatch; graine: number } {
   const adv = c.adversaires.length > 0 ? c.adversaires : ["macron" as IdPerso];
   const stage = c.stage === "hasard" ? ID_STAGES[Math.min(ID_STAGES.length - 1, Math.floor(alea * ID_STAGES.length))] : c.stage;
-  const joueurs = [c.perso, ...adv].slice(0, 6).map((perso, i) => ({ port: i, perso, couleur: i, ...(c.equipes ? { equipe: i === 0 ? 0 : 1 } : {}) }));
+  const joueurs = [c.perso, ...adv].slice(0, 6).map((perso, i) => ({ port: i, perso, couleur: i, ...(c.equipes ? { equipe: i === 0 ? 0 : 1 } : {}), ...(i === 0 && c.tapJump ? { tapJump: true } : {}) }));
   return {
     config: { stage, stocks: c.stocks, dureeMin: c.dureeMin, equipes: c.equipes, tirAllie: c.tirAllie, joueurs },
     graine: (Math.floor(alea * 0x7fffffff) >>> 0) || 1,

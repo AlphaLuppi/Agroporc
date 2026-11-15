@@ -32,6 +32,19 @@ function apex(v0: number, g: number): number {
   return max;
 }
 
+describe("tap jump", () => {
+  it("désactivé par défaut : stick écrasé vers le haut ne saute pas ; activé, il saute", () => {
+    const off = creerEtatPerso(kirk, 0, { x: 0, y: 0 }, 1);
+    jouer(off, [E(), ...n(30, E({ sy: 80 }))]);
+    expect(off.y).toBe(0);
+    const on = creerEtatPerso(kirk, 0, { x: 0, y: 0 }, 1);
+    let prec = entreeNulle();
+    let max = 0;
+    for (const en of [E(), ...n(30, E({ sy: 80 }))]) { pasMouvement(on, en, prec, STAGES.parking, true); prec = en; max = Math.max(max, on.y); }
+    expect(max).toBeGreaterThan(5);
+  });
+});
+
 describe("mouvement", () => {
   it("short hop et full hop de Kirk conformes à ses attributs", () => {
     const court = creerEtatPerso(kirk, 0, { x: 0, y: 0 }, 1);

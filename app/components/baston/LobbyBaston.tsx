@@ -79,6 +79,10 @@ export default function LobbyBaston({ config, surConfig, surLancer, surFermer, r
           <input type="checkbox" checked={config.tirAllie} onChange={(e) => maj({ tirAllie: e.target.checked })} />
           Tir allié
         </label>
+        <label className={styles.caseAcocher}>
+          <input type="checkbox" checked={config.tapJump} onChange={(e) => maj({ tapJump: e.target.checked })} />
+          Tap jump (stick vers le haut pour sauter)
+        </label>
       </fieldset>
 
       <fieldset className={styles.groupe}>

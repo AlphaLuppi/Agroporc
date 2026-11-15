@@ -70,7 +70,8 @@ function smash(cur: number, precBrut: number, compteur: number): boolean {
 const gachette = (e: EntreeFrame): number => Math.max(e.l, e.r);
 
 /** Lit l'entrée de la frame (une seule fois par frame : met à jour les compteurs de smash du perso). */
-export function lire(e: EtatPerso, en: EntreeFrame, prec: EntreeFrame): Lecture {
+/** `tapJump` : le stick écrasé vers le haut fait sauter (désactivé par défaut). */
+export function lire(e: EtatPerso, en: EntreeFrame, prec: EntreeFrame, tapJump = false): Lecture {
   const sx = normaliserStick(en.sx), sy = normaliserStick(en.sy), cx = normaliserStick(en.cx), cy = normaliserStick(en.cy);
   const l: Lecture = {
     sx, sy, cx, cy, sxPrec: normaliserStick(prec.sx),
@@ -87,8 +88,8 @@ export function lire(e: EtatPerso, en: EntreeFrame, prec: EntreeFrame): Lecture 
     z: appuye(en, prec, BOUTON.Z),
     croix: en.b & (BOUTON.HAUT | BOUTON.BAS | BOUTON.GAUCHE | BOUTON.DROITE),
   };
-  // tap jump : stick écrasé vers le haut
-  if (l.smashY && sy > 0) l.saut = true;
+  // tap jump : stick écrasé vers le haut (réglage du joueur)
+  if (tapJump && l.smashY && sy > 0) l.saut = true;
   e.sxN = sx === 0 ? 0 : e.sxN + 1;
   e.syN = sy === 0 ? 0 : e.syN + 1;
   e.cxN = cx === 0 ? 0 : e.cxN + 1;
@@ -401,9 +402,9 @@ export function avancerAction(e: EtatPerso): void {
 }
 
 /** Une frame de mouvement complète (sans coups). */
-export function pasMouvement(e: EtatPerso, en: EntreeFrame, prec: EntreeFrame, stage: Stage): EvenementPerso[] {
+export function pasMouvement(e: EtatPerso, en: EntreeFrame, prec: EntreeFrame, stage: Stage, tapJump = false): EvenementPerso[] {
   const ev: EvenementPerso[] = [];
-  const l = lire(e, en, prec);
+  const l = lire(e, en, prec, tapJump);
   deciderMouvement(e, l, stage, ev);
   integrer(e, l, stage, ev);
   avancerAction(e);

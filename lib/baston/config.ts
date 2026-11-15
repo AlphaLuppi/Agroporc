@@ -5,7 +5,8 @@
 import { ID_STAGES, type IdStage } from "./stages";
 import { ID_PERSOS, type IdPerso } from "./persos/types";
 
-export interface JoueurMatch { port: number; perso: IdPerso; couleur: number; equipe?: number }
+/** `tapJump` : stick vers le haut = saut (désactivé par défaut). */
+export interface JoueurMatch { port: number; perso: IdPerso; couleur: number; equipe?: number; tapJump?: boolean }
 
 export interface ConfigMatch {
   stage: IdStage;
@@ -40,6 +41,7 @@ export function normaliserConfig(c: ConfigMatch): ConfigMatch {
     perso: (ID_PERSOS as readonly string[]).includes(j.perso) ? j.perso : ID_PERSOS[0],
     couleur: Number.isInteger(j.couleur) ? j.couleur : i,
     ...(j.equipe !== undefined ? { equipe: borne(j.equipe, 0, JOUEURS_MAX - 1) } : {}),
+    ...(j.tapJump === true ? { tapJump: true } : {}),
   }));
   return {
     stage: (ID_STAGES as readonly string[]).includes(c.stage) ? c.stage : "toit",

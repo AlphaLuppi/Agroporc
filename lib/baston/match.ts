@@ -253,7 +253,7 @@ export function pasMonde(m: MondeBaston, entrees: readonly EntreeFrame[]): Evene
   });
   // combat : persos, projectiles et objets, résolution
   const ar = { projectiles: m.projectiles, objets: m.objets, rng: rngDepuisEtat(m.rng), prochainId: m.prochainId };
-  const r = pasCombat(m.persos, en, m.entreesPrec, STAGES[m.stage], { equipes: m.config.equipes, tirAllie: m.config.tirAllie }, ar);
+  const r = pasCombat(m.persos, en, m.entreesPrec, STAGES[m.stage], { equipes: m.config.equipes, tirAllie: m.config.tirAllie, tapJump: m.config.joueurs.filter((j) => j.tapJump).map((j) => j.port) }, ar);
   m.projectiles = ar.projectiles; m.objets = ar.objets; m.rng = ar.rng.etat; m.prochainId = ar.prochainId;
   ev.push(...r.persos, ...r.combat);
   // blast zones

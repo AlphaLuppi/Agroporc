@@ -31,7 +31,8 @@ import { ACTIONS_REBORD, pasRebord, saisirRebords } from "./rebord";
 import type { Hitbox, Hurtbox } from "./persos/types";
 import type { Stage } from "./stages";
 
-export interface ReglesCombat { equipes: boolean; tirAllie: boolean }
+/** `tapJump` : ports dont le stick vers le haut fait sauter. */
+export interface ReglesCombat { equipes: boolean; tirAllie: boolean; tapJump?: readonly number[] }
 
 export type EvenementCombat =
   | { t: "touche"; att: number; vic: number; coup: string; degats: number; kb: number; angle: number; hitlag: number; tipper: boolean; effet: string }
@@ -361,7 +362,7 @@ export function pasCombat(
   const ctx: CtxSpecial = { ar: arsenal, stage, ev: evp };
   persos.forEach((e, i) => {
     if (hors(e)) return;
-    const l = lire(e, entrees[i], precs[i]);
+    const l = lire(e, entrees[i], precs[i], !!regles.tapJump?.includes(e.port));
     pasPersoSansCombat(e, l, stage, evp, ctx);
   });
   saisirRebords(persos, stage, evp);
