@@ -39,16 +39,21 @@ for id in "${!MODELES[@]}"; do
   echo "Écrit : $SORTIE/$id.glb (${MODELES[$id]}, $(wc -c < "$SORTIE/$id.glb" | tr -d ' ') octets)"
 done
 
-cat > "$SORTIE/CREDITS.txt" <<'TXT'
-Modèles des persos de La Baston du Midi (sauf Macron, cf. public/macron/CREDITS.txt) :
-« Ultimate Animated Character Pack » par Quaternius (nov. 2019), https://quaternius.com/packs/ultimatedanimatedcharacter.html
-Licence : CC0 1.0 (domaine public), https://creativecommons.org/publicdomain/zero/1.0/
+# crédits : seul le bloc « Modèles » de CREDITS.txt est réécrit (le fichier crédite aussi les sons)
+CREDITS="$SORTIE/CREDITS.txt"; touch "$CREDITS"
+node -e '
+const fs = require("fs"); const f = process.argv[1];
+const bloc = `[modeles-debut]
+Modèles des persos (sauf Macron, cf. public/macron/CREDITS.txt) : « Ultimate Animated Character Pack » par Quaternius (nov. 2019),
+https://quaternius.com/packs/ultimatedanimatedcharacter.html, licence CC0 1.0 (domaine public). Animations retirées, géométrie
+compressée (meshopt) par scripts/baston/preparer_modeles.sh.
 
-kirk.glb   = Suit_Male
-elsa.glb   = Chef_Female
-mijote.glb = Chef_Hat
-trefle.glb = Chef_Male
-durif.glb  = Wizard
-
-Animations retirées, géométrie compressée (meshopt) par scripts/baston/preparer_modeles.sh.
-TXT
+kirk.glb — Suit_Male
+elsa.glb — Chef_Female
+mijote.glb — Chef_Hat
+trefle.glb — Chef_Male
+durif.glb — Wizard
+[modeles-fin]`;
+let t = fs.readFileSync(f, "utf8").replace(/\n*\[modeles-debut\][\s\S]*\[modeles-fin\]\n?/, "\n");
+fs.writeFileSync(f, t.replace(/\n*$/, "\n\n") + bloc + "\n");
+' "$CREDITS"
