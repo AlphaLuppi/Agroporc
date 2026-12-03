@@ -1,0 +1,15 @@
+/* Bandeau défilant : texte majuscule sur fond accent, boucle continue de la moitié de la piste. */
+.bandeau {
+  overflow: hidden; contain: paint;
+  background: var(--accent); color: var(--accent-text);
+  font-family: var(--font-heading); font-weight: 800; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase;
+  white-space: nowrap;
+}
+.piste { display: flex; width: max-content; animation: defile 26s linear infinite; }
+.serie { display: flex; flex: none; }
+.ligne { display: inline-flex; align-items: center; gap: 14px; padding: 5px 0 5px 14px; }
+.etoile { opacity: 0.7; font-size: 0.8em; }
+@keyframes defile { to { translate: -50% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .piste { animation: none; }
+}

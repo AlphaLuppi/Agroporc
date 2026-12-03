@@ -431,6 +431,9 @@ html.pdj-fond-chat body::before { display: none; }
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 8%, transparent), transparent);
   animation: pdj-skel-balayage 1400ms ease-in-out infinite;
 }
+/* Place de la bannière « Combat du jour » dans le squelette de l'accueil (hauteurs mesurées de CombatDuJour). */
+.combat-squelette { height: 334px; }
+@media (min-width: 640px) { .combat-squelette { height: 294px; } }
 .pdj-skel-carte {
   border: 1px solid var(--border);
   border-radius: var(--radius);

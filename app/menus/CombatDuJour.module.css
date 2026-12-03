@@ -1,0 +1,250 @@
+/*
+ * Bannière « Combat du jour » de l'accueil : affiche de combat (deux coins coupés en diagonale,
+ * VS frappé au centre, bande de ruban). Tokens du thème seulement : normal, tigre et terrasse.
+ * Entrée : les coins arrivent de chaque côté, le VS tombe, le ring encaisse. Rien ne bouge avec
+ * prefers-reduced-motion.
+ */
+/* Conteneur de requête : la bannière suit SA largeur (colonne de l'accueil, lobby de 340 px du Palantir), pas celle de l'écran. */
+.cadre { container: combat / inline-size; }
+.banniere {
+  --pli: 22px; /* décalage horizontal de la diagonale */
+  --joint: 6px; /* largeur du joint entre les deux coins */
+  --m-spring: var(--ease-spring, cubic-bezier(.34, 1.56, .64, 1));
+  --m-expo: var(--ease-out-expo, cubic-bezier(.16, 1, .3, 1));
+  position: relative; display: flex; flex-direction: column; gap: 10px;
+  margin-top: 10px; padding: 18px 10px 10px;
+  border: 1px solid var(--border-control); border-radius: var(--radius);
+  background: var(--surface); color: var(--text);
+  /* police du site, même posée dans un lobby du Palantir (police à chasse fixe) */
+  font-family: var(--font-body, system-ui, sans-serif); text-transform: none; letter-spacing: normal;
+  animation: monter 380ms var(--m-expo) backwards;
+}
+.banniere[data-statut="a-voter"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+/* ── Ruban « Combat du jour » à cheval sur le bord haut ── */
+.bande {
+  position: absolute; top: 0; left: 50%; z-index: 3; margin: 0;
+  display: inline-flex; align-items: baseline; gap: 8px; white-space: nowrap;
+  padding: 4px 14px; border-radius: 4px;
+  background: var(--accent); color: var(--accent-text);
+  font-family: var(--font-heading); font-weight: 800; font-size: 0.95rem; letter-spacing: 0.02em; text-transform: uppercase;
+  translate: -50% -55%; rotate: -2deg;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 55%, #000);
+  animation: bandeTombe 420ms var(--m-spring) 120ms backwards;
+}
+.date { font-family: var(--font-body, inherit); font-weight: 700; font-size: 0.7rem; letter-spacing: 0.08em; opacity: 0.85; }
+
+/* ── Le ring : deux coins coupés en diagonale, le VS au milieu ── */
+.ring {
+  position: relative; display: grid; grid-template-columns: 1fr 1fr; isolation: isolate;
+  animation: encaisse 260ms ease-out 560ms;
+}
+.coin {
+  /* Hauteur minimale : le badge « Ton vote », posé en haut, ne touche jamais le texte (nom sur deux lignes au plus). */
+  position: relative; display: flex; align-items: flex-end; min-height: 150px; overflow: hidden;
+  padding: 12px 14px; border-radius: calc(var(--radius) - 6px);
+  background:
+    repeating-linear-gradient(-62deg, transparent 0 14px, color-mix(in srgb, var(--c) 10%, transparent) 14px 16px),
+    color-mix(in srgb, var(--c) 22%, var(--surface));
+}
+.coin[data-cote="a"] {
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--pli)) 100%, 0 100%);
+  padding-right: calc(var(--pli) + 38px);
+  animation: coinGauche 520ms var(--m-expo) backwards;
+}
+.coin[data-cote="b"] {
+  margin-left: calc(var(--joint) - var(--pli));
+  clip-path: polygon(var(--pli) 0, 100% 0, 100% 100%, 0 100%);
+  justify-content: flex-end; text-align: right;
+  padding-left: calc(var(--pli) + 38px);
+  animation: coinDroit 520ms var(--m-expo) backwards;
+}
+
+/* Photo en fond, voilée vers le texte : le nom reste lisible dans les trois thèmes. */
+.photo { position: absolute; inset: 0; z-index: -1; display: grid; place-items: center; color: var(--border-accent); }
+/* En absolu : dans la grille, height: 100% ne se résolvait pas et l'image débordait du coin (262 px pour 150). */
+.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.85; }
+.photo::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(to top, var(--surface) 12%, color-mix(in srgb, var(--surface) 50%, transparent) 62%, transparent);
+}
+.couverts { width: 40px; opacity: 0.4; }
+
+/* Flashs des photographes : éclairs blancs brefs, décalés, au-dessus de la photo et sous le texte. */
+.flash {
+  position: absolute; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #fff 0 10%, rgba(255, 255, 255, 0.6) 24%, transparent 66%);
+  opacity: 0; animation: flash 3.4s linear infinite;
+}
+.flash:nth-of-type(2) { top: 18%; left: 22%; animation-delay: 1.3s; }
+.flash:nth-of-type(3) { top: 30%; left: 64%; animation-delay: 2.5s; animation-duration: 4.1s; }
+.flash:nth-of-type(4) { top: 10%; left: 44%; animation-delay: 3.6s; animation-duration: 2.9s; }
+.coin[data-cote="b"] .flash:nth-of-type(2) { left: 70%; animation-delay: 2s; }
+.coin[data-cote="b"] .flash:nth-of-type(3) { left: 34%; animation-delay: 0.9s; }
+.coin[data-cote="b"] .flash:nth-of-type(4) { left: 56%; animation-delay: 3.1s; }
+
+.coinTexte { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
+.coin[data-cote="b"] .coinTexte { align-items: flex-end; }
+.coin[data-cote="b"] .tonVote { left: auto; right: 12px; }
+.nom {
+  font-family: var(--font-heading); font-weight: 800; font-size: 1rem; line-height: 1.15; color: var(--text);
+  text-wrap: balance; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.surnom {
+  font-size: 0.66rem; font-weight: 800; font-style: italic; letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--accent); line-height: 1.2;
+}
+/* En haut du coin, hors du flux : le badge ne change pas la hauteur de la bannière. */
+.tonVote {
+  position: absolute; top: 10px; left: 12px; z-index: 1;
+  display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 999px;
+  background: var(--accent); color: var(--accent-text);
+  font-size: 0.66rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+  animation: pop 360ms var(--m-spring) 700ms backwards;
+}
+
+/* Éclat de bande dessinée derrière le VS, qui tourne lentement. */
+.etoile {
+  position: absolute; left: 50%; top: 50%; z-index: 1; width: 84px; height: 84px; translate: -50% -50%;
+  background: color-mix(in srgb, var(--accent) 45%, var(--surface)); clip-path: polygon(50.0% 0.0%, 58.0% 14.9%, 71.7% 5.0%, 72.4% 21.9%, 89.1% 18.8%, 82.4% 34.4%, 98.7% 38.9%, 86.0% 50.0%, 98.7% 61.1%, 82.4% 65.6%, 89.1% 81.2%, 72.4% 78.1%, 71.7% 95.0%, 58.0% 85.1%, 50.0% 100.0%, 42.0% 85.1%, 28.3% 95.0%, 27.6% 78.1%, 10.9% 81.2%, 17.6% 65.6%, 1.3% 61.1%, 14.0% 50.0%, 1.3% 38.9%, 17.6% 34.4%, 10.9% 18.8%, 27.6% 21.9%, 28.3% 5.0%, 42.0% 14.9%);
+  animation: etoileSort 420ms var(--m-spring) 300ms backwards, tourne 16s linear 720ms infinite;
+}
+/* Éclairs de part et d'autre du VS, qui grésillent. */
+.eclair {
+  position: absolute; left: 50%; top: 50%; z-index: 2; width: 22px; height: 36px; color: var(--accent); pointer-events: none;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
+  animation: eclairSort 320ms var(--m-spring) 640ms backwards, gresille 2.6s linear 1.2s infinite;
+}
+.eclair[data-cote="a"] { translate: calc(-50% - 40px) calc(-50% - 24px); rotate: -16deg; }
+.eclair[data-cote="b"] { translate: calc(-50% + 40px) calc(-50% + 22px); rotate: 164deg; animation-delay: 700ms, 2.5s; }
+.vs {
+  position: absolute; left: 50%; top: 50%; z-index: 2; display: grid; place-items: center;
+  width: 54px; height: 54px; border-radius: 999px; translate: -50% -50%; rotate: -8deg;
+  border: 3px solid var(--surface); background: var(--accent); color: var(--accent-text);
+  font-family: var(--font-heading); font-weight: 900; font-style: italic; font-size: 1.25rem; letter-spacing: -0.02em;
+  box-shadow: 0 0 0 4px var(--accent-glow), 0 6px 18px rgba(0, 0, 0, 0.35);
+  animation: vsFrappe 440ms var(--m-spring) 300ms backwards, cogne 3.2s ease-out 1.6s infinite;
+}
+
+/* ── Pied : rappel ou score, puis le lien ── */
+/* Rappel, score et place réservée ont la même hauteur : le pied ne bouge pas à l'hydratation. */
+.pied { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.reserve, .rappel, .score { min-height: 64px; }
+.rappel {
+  margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  font-size: 0.85rem; font-weight: 700; color: var(--accent);
+}
+.rappelLigne { display: inline-flex; align-items: center; gap: 8px; }
+.compte { font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); }
+.chrono { display: inline-block; min-width: 8ch; font-family: var(--font-heading); font-weight: 800; font-size: 0.95rem; color: var(--text); }
+.point { flex: none; width: 9px; height: 9px; border-radius: 999px; background: var(--accent); animation: battement 1.6s ease-out infinite; }
+
+.score { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; }
+.commentaire {
+  margin: 0; text-align: center; font-family: var(--font-heading); font-weight: 800; font-style: italic;
+  font-size: 0.82rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent);
+  animation: pop 360ms var(--m-spring) 500ms backwards;
+}
+.jauge { height: 10px; overflow: hidden; border-radius: 999px; background: var(--text-muted); }
+/* La part de A est un scale (posé en ligne), pas une largeur : pas de recalcul de mise en page quand les décomptes changent. Le bout arrondi vient du overflow de .jauge. */
+.jauge span {
+  display: block; width: 100%; height: 100%; background: var(--accent);
+  transform-origin: left; transition: scale 0.5s var(--m-expo); animation: jaugeMonte 700ms var(--m-expo) 350ms backwards;
+}
+.scoreChiffres { margin: 0; display: flex; justify-content: space-between; gap: 8px; font-size: 0.8rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.scoreChiffres b { font-size: 0.95rem; color: var(--text); }
+
+.cta {
+  position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; padding: 0 18px; border: 1px solid var(--accent); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--accent); font-weight: 800; font-size: 0.92rem; text-decoration: none;
+  transition: background-color 0.15s ease-out, color 0.15s ease-out, scale 0.2s var(--m-spring);
+}
+.cta svg { width: 16px; height: 16px; flex: none; transition: translate 0.2s var(--m-expo); }
+.cta:hover { background: var(--accent); color: var(--accent-text); }
+.cta:hover svg { translate: 3px 0; }
+.cta:active { scale: 0.97; }
+.cta:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Pas encore voté : bouton plein, avec un reflet qui repasse toutes les quelques secondes. */
+.banniere[data-statut="a-voter"] .cta { background: var(--accent); color: var(--accent-text); }
+.banniere[data-statut="a-voter"] .cta::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; translate: -120% 0;
+  background: linear-gradient(100deg, transparent 15%, rgba(255, 255, 255, 0.45) 50%, transparent 85%);
+  animation: reflet 4s ease-in-out 1.2s infinite;
+}
+
+/* Bandeau défilant collé au bas de la bannière. */
+.bandeau { margin: 0 -10px -10px; border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px); }
+
+@container combat (min-width: 600px) {
+  .banniere { --pli: 34px; padding: 20px 12px 12px; }
+  .bandeau { margin: 0 -12px -12px; }
+  .surnom { font-size: 0.74rem; }
+  .eclair { width: 28px; height: 46px; }
+  .eclair[data-cote="a"] { translate: calc(-50% - 56px) calc(-50% - 34px); }
+  .eclair[data-cote="b"] { translate: calc(-50% + 56px) calc(-50% + 32px); }
+  .coin { min-height: 160px; padding: 16px 20px; }
+  .coin[data-cote="a"] { padding-right: calc(var(--pli) + 40px); }
+  .coin[data-cote="b"] { padding-left: calc(var(--pli) + 40px); }
+  .nom { font-size: 1.5rem; }
+  .vs { width: 70px; height: 70px; font-size: 1.6rem; }
+  .etoile { width: 124px; height: 124px; }
+  .bande { font-size: 1.05rem; padding: 5px 18px; }
+  .pied { flex-direction: row; align-items: center; justify-content: space-between; }
+  .rappel { align-items: flex-start; }
+  .commentaire { text-align: left; }
+  .reserve { flex: 1; }
+  .score { flex: 1; max-width: 420px; }
+  .pied .cta { margin-left: auto; }
+}
+
+@keyframes monter { from { opacity: 0; translate: 0 10px; } }
+@keyframes bandeTombe { from { opacity: 0; translate: -50% -160%; rotate: -12deg; } }
+@keyframes coinGauche { from { opacity: 0; translate: -48px 0; } }
+@keyframes coinDroit { from { opacity: 0; translate: 48px 0; } }
+@keyframes vsFrappe {
+  0% { opacity: 0; scale: 2.6; rotate: -40deg; }
+  60% { opacity: 1; }
+  100% { scale: 1; rotate: -8deg; }
+}
+@keyframes encaisse {
+  25% { translate: -4px 0; }
+  50% { translate: 3px 0; }
+  75% { translate: -2px 0; }
+}
+@keyframes etoileSort { from { opacity: 0; scale: 0.2; } }
+@keyframes tourne { to { rotate: 360deg; } }
+@keyframes pop { 0% { opacity: 0; scale: 0.4; } }
+@keyframes battement {
+  0% { box-shadow: 0 0 0 0 var(--accent-glow); }
+  70% { box-shadow: 0 0 0 9px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+@keyframes flash {
+  0%, 100% { opacity: 0; scale: 0.4; }
+  2% { opacity: 1; scale: 1; }
+  7% { opacity: 0; scale: 1.4; }
+}
+@keyframes eclairSort { from { opacity: 0; scale: 0.2; } }
+@keyframes gresille {
+  0%, 60%, 100% { opacity: 1; }
+  63% { opacity: 0.15; }
+  66% { opacity: 1; }
+  70% { opacity: 0.3; }
+  73% { opacity: 1; }
+}
+@keyframes cogne {
+  0%, 100% { scale: 1; }
+  6% { scale: 1.16; }
+  12% { scale: 0.96; }
+  18% { scale: 1; }
+}
+@keyframes jaugeMonte { from { scale: 0 1; } }
+@keyframes reflet { 0%, 70% { translate: -120% 0; } 100% { translate: 120% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .banniere, .bande, .ring, .coin, .vs, .etoile, .eclair, .tonVote, .commentaire, .point, .jauge span, .banniere[data-statut="a-voter"] .cta::after { animation: none; }
+  .flash { display: none; }
+  .jauge span, .cta, .cta svg { transition: none; }
+}

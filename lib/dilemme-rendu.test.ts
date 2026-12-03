@@ -17,7 +17,7 @@ describe("ResultatsCote", () => {
     const html = rendu(createElement(ResultatsCote, { voix: 5, pct: 62, votants: ["Thomas", "Gab", "Jimmy", "Tom", "Nova"] }));
     expect(html).toContain("62 %");
     expect(html).toContain("5 voix");
-    expect(html).toContain("width:62%");
+    expect(html).toContain("scale:0.62 1");
     expect(html).toContain("Thomas, Gab et 3 autres");
     // Les noms sont écrits, pas seulement en infobulle.
     expect(html).toContain('title="Nova"');
@@ -27,7 +27,7 @@ describe("ResultatsCote", () => {
     const html = rendu(createElement(ResultatsCote, { voix: 0, pct: 0, votants: [] }));
     expect(html).toContain("0 %");
     expect(html).toContain("0 voix");
-    expect(html).toContain("width:0%");
+    expect(html).toContain("scale:0 1");
     expect(html).toContain("Aucun vote");
   });
 

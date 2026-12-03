@@ -66,14 +66,31 @@
 .annuler:hover { color: var(--text); background: var(--surface-hover); }
 
 /* ── Le duel : deux cartes et une pastille « contre » ── */
-.duel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.duel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: stretch; }
+/* Le VS sur son éclat de bande dessinée, entre deux éclairs. L'éclat passe sous les cartes. */
+.contreZone { position: relative; align-self: center; justify-self: center; display: grid; place-items: center; }
+.etoileVs {
+  position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; translate: -50% -50%;
+  background: color-mix(in srgb, var(--accent) 40%, var(--bg));
+  clip-path: polygon(50.0% 0.0%, 58.0% 14.9%, 71.7% 5.0%, 72.4% 21.9%, 89.1% 18.8%, 82.4% 34.4%, 98.7% 38.9%, 86.0% 50.0%, 98.7% 61.1%, 82.4% 65.6%, 89.1% 81.2%, 72.4% 78.1%, 71.7% 95.0%, 58.0% 85.1%, 50.0% 100.0%, 42.0% 85.1%, 28.3% 95.0%, 27.6% 78.1%, 10.9% 81.2%, 17.6% 65.6%, 1.3% 61.1%, 14.0% 50.0%, 1.3% 38.9%, 17.6% 34.4%, 10.9% 18.8%, 27.6% 21.9%, 28.3% 5.0%, 42.0% 14.9%);
+}
+.eclair {
+  position: absolute; left: 50%; top: 50%; z-index: 2; width: 24px; height: 40px; color: var(--accent);
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
+}
+/* Mobile : cartes empilées, les éclairs partent sur les côtés du VS. */
+.eclair[data-cote="a"] { translate: calc(-50% - 62px) -50%; rotate: -24deg; }
+.eclair[data-cote="b"] { translate: calc(-50% + 62px) -50%; rotate: 156deg; }
 .contre {
-  align-self: center; justify-self: center; display: grid; place-items: center; width: 58px; height: 58px;
-  border: 1px solid var(--border-control); border-radius: 999px; background: var(--surface); color: var(--text-secondary);
-  font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+  position: relative; z-index: 1;
+  display: grid; place-items: center; width: 62px; height: 62px; rotate: -8deg;
+  border: 3px solid var(--bg); border-radius: 999px; background: var(--accent); color: var(--accent-text);
+  font-family: var(--font-heading); font-size: 1.4rem; font-weight: 900; font-style: italic; letter-spacing: -0.02em;
+  box-shadow: 0 0 0 4px var(--accent-glow), 0 6px 18px rgba(0, 0, 0, 0.3);
 }
 .cote {
   --pad-y: 14px; --pad-x: 14px;
+  position: relative; z-index: 1;
   display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: hidden; padding: var(--pad-y) var(--pad-x);
   border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text);
 }
@@ -92,6 +109,9 @@ html[data-theme="tigre"] .cote, html[data-theme="tigre"] .carte:not(:hover) { bo
 }
 .sansImageIcone { width: 22%; max-width: 54px; opacity: 0.55; }
 .nomPlat { margin: 4px 0 0; font-family: var(--font-heading); font-size: 1.25rem; line-height: 1.25; font-weight: 700; text-wrap: balance; }
+.surnom {
+  margin: -4px 0 0; font-size: 0.72rem; font-weight: 800; font-style: italic; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent);
+}
 .meta { margin: 0; font-size: 0.78rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .vote {
   width: 100%; min-height: 48px; margin-top: auto; padding: 0 14px; border: 1px solid var(--accent); border-radius: var(--radius-sm);
@@ -106,10 +126,90 @@ html[data-theme="tigre"] .cote, html[data-theme="tigre"] .carte:not(:hover) { bo
 /* Duel ouvert : la hauteur d'un bloc de résultats est réservée (barre, chiffres, votants), le rendu serveur et le rendu client ont la même carte. */
 .coteReserve { min-height: 5.5rem; }
 
+/*
+ * Arrivée sur le duel : les deux plats entrent chacun de son côté (de haut et de bas sur mobile,
+ * où ils sont empilés), puis le VS tombe entre eux et le ring encaisse. Rejoué à chaque duel
+ * affiché (DilemmeDuel a pour clé le jour), jamais au vote.
+ */
+.duel { --entree: 22px; --m-spring: var(--ease-spring, cubic-bezier(.34, 1.56, .64, 1)); --m-expo: var(--ease-out-expo, cubic-bezier(.16, 1, .3, 1)); }
+.duel { animation: encaisse 260ms ease-out 620ms; }
+.cote[data-cote="a"] { animation: coteA 560ms var(--m-expo) backwards; }
+.cote[data-cote="b"] { animation: coteB 560ms var(--m-expo) 90ms backwards; }
+.contre { animation: vsFrappe 460ms var(--m-spring) 340ms backwards, cogne 3.2s ease-out 1.8s infinite; }
+.etoileVs { animation: etoileSort 420ms var(--m-spring) 340ms backwards, tourne 16s linear 760ms infinite; }
+.eclair { animation: eclairSort 320ms var(--m-spring) 700ms backwards, gresille 2.6s linear 1.3s infinite; }
+.eclair[data-cote="b"] { animation-delay: 760ms, 2.6s; }
+
+/* Tampon « FIGHT ! » à l'arrivée : frappé au centre du ring, puis il s'efface. Invisible au repos. */
+.fight {
+  position: absolute; left: 50%; top: 50%; z-index: 5; pointer-events: none; white-space: nowrap;
+  translate: -50% -50%; rotate: -8deg; opacity: 0;
+  font-family: var(--font-heading); font-weight: 900; font-style: italic; font-size: clamp(3.2rem, 15vw, 6.5rem); line-height: 1;
+  letter-spacing: -0.02em; color: var(--accent);
+  -webkit-text-stroke: 3px var(--bg); paint-order: stroke fill;
+  text-shadow: 0 6px 0 color-mix(in srgb, var(--accent) 45%, #000), 0 14px 30px rgba(0, 0, 0, 0.45);
+  animation: fight 1500ms var(--m-expo) 820ms both;
+}
+@keyframes fight {
+  0% { opacity: 0; scale: 3; rotate: -24deg; }
+  14% { opacity: 1; scale: 1; rotate: -8deg; }
+  22% { scale: 1.08; }
+  72% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 1.25; }
+}
+@keyframes etoileSort { from { opacity: 0; scale: 0.2; } }
+@keyframes tourne { to { rotate: 360deg; } }
+@keyframes eclairSort { from { opacity: 0; scale: 0.2; } }
+@keyframes gresille {
+  0%, 60%, 100% { opacity: 1; }
+  63% { opacity: 0.15; }
+  66% { opacity: 1; }
+  70% { opacity: 0.3; }
+  73% { opacity: 1; }
+}
+@keyframes cogne {
+  0%, 100% { scale: 1; }
+  6% { scale: 1.16; }
+  12% { scale: 0.96; }
+  18% { scale: 1; }
+}
+
+/* Bandeau défilant, compte à rebours et commentaire du score. */
+.bandeau { border-radius: var(--radius-sm); }
+.compte { margin: 0; font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); }
+.chrono { display: inline-block; min-width: 8ch; font-family: var(--font-heading); font-weight: 800; font-size: 1.05rem; color: var(--accent); }
+.commentaire {
+  margin: 0; align-self: center; padding: 4px 16px; rotate: -2deg; border-radius: 4px;
+  background: var(--accent); color: var(--accent-text);
+  font-family: var(--font-heading); font-weight: 900; font-style: italic; font-size: 1.05rem; letter-spacing: 0.03em; text-transform: uppercase;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 55%, #000);
+  animation: tampon 380ms var(--m-spring, cubic-bezier(.34, 1.56, .64, 1)) backwards;
+}
+@keyframes tampon { from { opacity: 0; scale: 1.8; rotate: -12deg; } }
+@keyframes coteA { from { opacity: 0; translate: 0 calc(-1 * var(--entree)); } }
+@keyframes coteB { from { opacity: 0; translate: 0 var(--entree); } }
+@keyframes vsFrappe {
+  0% { opacity: 0; scale: 2.6; rotate: -40deg; }
+  60% { opacity: 1; }
+  100% { scale: 1; rotate: -8deg; }
+}
+@keyframes encaisse {
+  25% { translate: -4px 0; }
+  50% { translate: 3px 0; }
+  75% { translate: -2px 0; }
+}
+
 /* ── Résultats d'un côté ── */
 .resultat { display: flex; flex-direction: column; gap: 8px; }
 .barre { height: 10px; overflow: hidden; border: 1px solid var(--border-control); border-radius: 999px; background: var(--surface-hover); }
-.barre span { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.5s var(--ease-out-expo); }
+/* La part est un scale posé en ligne, pas une largeur : pas de recalcul de mise en page quand les décomptes changent.
+   Le bout arrondi vient du overflow de .barre. */
+.barre span {
+  display: block; width: 100%; height: 100%; background: var(--accent); transition: scale 0.5s var(--ease-out-expo);
+  /* La barre se remplit à son apparition (résultats révélés après le vote), ensuite seule sa part change. */
+  transform-origin: left; animation: barreMonte 700ms var(--ease-out-expo, ease-out) 80ms backwards;
+}
+@keyframes barreMonte { from { scale: 0 1; } }
 .chiffres { margin: 0; font-size: 0.9rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .chiffres strong { font-size: 1.15rem; color: var(--text); white-space: nowrap; }
 .votants { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 24px; }
@@ -195,6 +295,14 @@ html[data-theme="tigre"] .cote, html[data-theme="tigre"] .carte:not(:hover) { bo
 
 @media (min-width: 640px) {
   .duel { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .cote[data-cote="a"] { animation-name: coteGauche; }
+  .cote[data-cote="b"] { animation-name: coteDroite; }
+  .contre { width: 72px; height: 72px; font-size: 1.65rem; }
+  .etoileVs { width: 132px; height: 132px; }
+  /* Desktop : cartes côte à côte, les éclairs partent au-dessus et au-dessous du VS. */
+  .eclair { width: 28px; height: 46px; }
+  .eclair[data-cote="a"] { translate: calc(-50% - 10px) calc(-50% - 74px); rotate: -10deg; }
+  .eclair[data-cote="b"] { translate: calc(-50% + 10px) calc(-50% + 74px); rotate: 170deg; }
   .grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .recherche { flex-direction: row; flex-wrap: wrap; align-items: flex-end; }
   .recherche .champ:first-child { flex: 1 1 240px; }
@@ -204,6 +312,10 @@ html[data-theme="tigre"] .cote, html[data-theme="tigre"] .carte:not(:hover) { bo
 @media (min-width: 960px) {
   .grille { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+@keyframes coteGauche { from { opacity: 0; translate: -56px 0; } }
+@keyframes coteDroite { from { opacity: 0; translate: 56px 0; } }
 @media (prefers-reduced-motion: reduce) {
   .vote, .ligneDuel, .barre span { transition: none; }
+  .duel, .cote[data-cote], .contre, .etoileVs, .eclair, .barre span, .commentaire { animation: none; }
+  .fight { display: none; }
 }

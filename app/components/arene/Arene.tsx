@@ -17,6 +17,7 @@ import {
   REGLES_TIR, TEXTE_ARMES_SPECIALES, TEXTE_COUTEAU, TEXTE_REGLAGES_IGNORES, TITRE_COMMENT_CA_TIRE, commandesLobby, lignesParties, partiesVisibles, type PartieListee,
 } from "./lobby-modele";
 import styles from "./Arene.module.css";
+import CombatDuJourAuto from "@/app/dilemme/CombatDuJourAuto";
 
 export const PSEUDO_MAX = 16;
 
@@ -200,6 +201,7 @@ export default function Arene({
               </ul>
             </section>
           </AideLobby>
+          <CombatDuJourAuto className={styles.pubDuel} />
           {/* collé en bas du panneau : l'entrée reste atteignable malgré la longueur du lobby */}
           <div className={styles.pied}>
             <button type="button" className={styles.entrer} disabled={!peutEntrer} onClick={surEntrer}>

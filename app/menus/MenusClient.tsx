@@ -8,6 +8,7 @@ import type { PdjEntry } from "@/lib/db";
 import { formatDateShort, formatDayShort } from "@/lib/format";
 import { meilleureNoteDuJour } from "@/lib/menus-vue";
 import type { ImagesPlats } from "@/lib/plat-image";
+import type { EtatDuel } from "@/lib/dilemme-serveur";
 import { decalageEntree, directionJour } from "@/lib/motion-menus";
 import { RESTAURANTS, titreCarte } from "@/lib/restaurants";
 import RestoBadge from "@/app/components/RestoBadge";
@@ -16,6 +17,7 @@ import JourVue from "./JourVue";
 import SemaineVue from "./SemaineVue";
 import CarteVue from "./CarteVue";
 import GrilleSquelette from "./GrilleSquelette";
+import CombatDuJour from "./CombatDuJour";
 import DetailPanneau, { type Selection } from "./DetailPanneau";
 import { couleur, fmtNote, ModeToggle } from "./ui";
 import { popper, reduit, usePret } from "./motion";
@@ -45,6 +47,8 @@ interface Props {
   clesPlats?: Record<string, string>;
   /** Repères des personnages IA en base (photo ajoutée depuis /ia), par prénom. */
   avatars?: Record<string, AvatarIa>;
+  /** Duel du jour (Paris) pour la bannière « Combat du jour » ; null : pas de bannière. */
+  duel?: EtatDuel | null;
 }
 
 function Chevron({ sens }: { sens: "g" | "d" }) {
@@ -55,7 +59,7 @@ function Chevron({ sens }: { sens: "g" | "d" }) {
   );
 }
 
-export default function MenusClient({ semaine, cartes, today, defaultIdx, weekLabel, prevHref, nextHref, isCurrentWeek, images, clesPlats, avatars }: Props) {
+export default function MenusClient({ semaine, cartes, today, defaultIdx, weekLabel, prevHref, nextHref, isCurrentWeek, images, clesPlats, avatars, duel }: Props) {
   const [mode, setMode] = useModeSite();
   const [vue, setVueState] = useState<Vue>("jour");
   // Jour choisi + sens du dernier changement (slide directionnel de la vue Jour).
@@ -141,6 +145,7 @@ export default function MenusClient({ semaine, cartes, today, defaultIdx, weekLa
 
   return (
     <div className={styles.root} aria-busy={chargeSemaine || undefined}>
+      {duel && <CombatDuJour duel={duel} />}
       <div
         className={styles.vues}
         role="group"

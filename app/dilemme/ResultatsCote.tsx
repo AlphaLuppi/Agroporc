@@ -11,7 +11,7 @@ export default function ResultatsCote({ voix, pct, votants }: { voix: number; pc
   return (
     <div className={styles.resultat}>
       <div className={styles.barre} aria-hidden="true">
-        <span style={{ width: `${pct}%` }} />
+        <span style={{ scale: `${pct / 100} 1` }} />
       </div>
       <p className={styles.chiffres}>
         <strong>{pct} %</strong> · {libelleVoix(voix)}

@@ -1,7 +1,8 @@
 import PlatImage from "../menus/PlatImage";
 import styles from "./dilemme.module.css";
 
-function Couverts({ className }: { className?: string }) {
+/** Fond d'assiette (couverts) affiché quand un plat n'a pas de photo. Décoratif. */
+export function Couverts({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
       <circle cx="24" cy="26" r="13" />

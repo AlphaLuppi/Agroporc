@@ -27,6 +27,8 @@
 import * as THREE from "three";
 import type { SceneData } from "../agroparc3d/types";
 import { C, construireDecor, qualiteParDefaut } from "../agroparc3d/decor";
+import { creerPanneauxPub, type PanneauxPubHandle } from "../agroparc3d/panneaux-pub";
+import { placerPanneauxPub } from "../agroparc3d/pubs";
 import { creerPostTraitement, type PostTraitement } from "../fps/rendu";
 import {
   CHAT_NUL,
@@ -56,6 +58,7 @@ import {
   type ReglagesRocket,
   type RenduRocket,
   type ResultatMatch,
+  type SkinVoiture,
   type SonsRocket,
 } from "./contrat";
 import { avancerAccumulateur, creerAccumulateur } from "./boucle";
@@ -68,6 +71,7 @@ import { creerMonde, pasMonde, resultatMatch } from "./match";
 import { creerCerveau } from "./bots";
 import { replacerVoiture } from "./voiture";
 import { creerRenduRocket } from "./rendu";
+import { skinsDesVoitures, skinsEnLigne } from "./skins";
 import { creerBullesReactions, type BullesReactions } from "./rendu-bulles";
 import {
   ANTI_SPAM, CHAT_LIGNES_MAX, CHAT_LIGNE_DUREE_S, DIRECTIONS_CHAT, MENU_FERME, appuyerMenu, categorieParId, creerAntiSpam, expirerMenu, reactionParId, reactionVisible, secondesBlocage,
@@ -172,6 +176,7 @@ export function creerJeuRocket(canvas: HTMLCanvasElement, data: SceneData, opts:
 
   // Tout ce qui suit peut lever (géométries, nuanceurs) : en cas d'échec on libère le renderer et on rend la main sans exception.
   let decor: THREE.Group | null = null;
+  let pubsSite: PanneauxPubHandle | null = null;
   let post: PostTraitement | null = null;
   let rendu: RenduRocket | null = null;
   let sons: SonsRocket | null = null;
@@ -182,6 +187,7 @@ export function creerJeuRocket(canvas: HTMLCanvasElement, data: SceneData, opts:
     sons?.dispose();
     source?.dispose();
     rendu?.dispose();
+    pubsSite?.liberer();
     decor?.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.geometry) m.geometry.dispose();
@@ -227,6 +233,8 @@ export function creerJeuRocket(canvas: HTMLCanvasElement, data: SceneData, opts:
     sceneThree.add(decor);
     // le mobilier, les haies, les pelouses et les places sont retirés dans le rectangle du stade (+ gradins) ; routes, bâtiments et arbres restent
     construireDecor(decor, data, { fantomes: false, ambiance: "complete", qualite: qualiteParDefaut(), exclure: boitesExclusionSite() });
+    // panneaux des toits des restaurants autour du stade (aucun dans le rectangle du stade et des gradins)
+    pubsSite = creerPanneauxPub(decor, placerPanneauxPub(data, { exclure: boitesExclusionSite() }), { qualite: qualiteParDefaut() });
     post = creerPostTraitement(renderer, sceneThree, camera);
     const s: SonsRocket = creerSonsRocket();
     sons = s;
@@ -244,13 +252,19 @@ export function creerJeuRocket(canvas: HTMLCanvasElement, data: SceneData, opts:
   const sonsOk: SonsRocket = sons;
   const sourceOk: SourceEntreesEtendue = source;
 
+  /** `debut` du match en ligne courant (null hors ligne) : les carrosseries des autres joueurs en viennent */
+  let debutSkins = enLigne ? enLigne.debut : null;
+  /** carrosserie de chaque voiture (visuel seul) : la mienne vient de mes réglages, celles des bots de la graine, en ligne celles du serveur */
+  const skinsMatch = (): SkinVoiture[] =>
+    debutSkins ? skinsEnLigne(debutSkins.voitures, debutSkins.moi, reglages.skin) : skinsDesVoitures(monde.voitures, reglages.skin, config.graine);
+
   function monterRendu(): void {
     if (rendu) {
       camera.removeFromParent();
       sceneThree.remove(rendu.racine);
       rendu.dispose();
     }
-    const r: RenduRocket = creerRenduRocket(monde, { qualite: qualiteParDefaut(), mouvementReduit: reduit, nomsEquipes: config.nomsEquipes });
+    const r: RenduRocket = creerRenduRocket(monde, { qualite: qualiteParDefaut(), mouvementReduit: reduit, nomsEquipes: config.nomsEquipes, skins: skinsMatch() });
     rendu = r;
     sceneThree.add(r.racine);
     // la caméra est un enfant de la racine : elle se place directement dans le repère LOCAL du stade
@@ -810,6 +824,7 @@ export function creerJeuRocket(canvas: HTMLCanvasElement, data: SceneData, opts:
   function nouvelleDebut(m: Extract<MessageServeur, { t: "debut" }>): void {
     if (!enLigne || !horloge) return;
     debutCourant = m;
+    debutSkins = m;
     config = copierConfig(m.config);
     horloge.reinitialiser();
     predicteur = creerPredicteur({ horloge, debut: m, arene });
