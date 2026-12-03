@@ -57,7 +57,8 @@
 
 /* Photo en fond, voilée vers le texte : le nom reste lisible dans les trois thèmes. */
 .photo { position: absolute; inset: 0; z-index: -1; display: grid; place-items: center; color: var(--border-accent); }
-.photo img { width: 100%; height: 100%; object-fit: cover; opacity: 0.85; }
+/* En absolu : dans la grille, height: 100% ne se résolvait pas et l'image débordait du coin (262 px pour 150). */
+.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.85; }
 .photo::after {
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(to top, var(--surface) 12%, color-mix(in srgb, var(--surface) 50%, transparent) 62%, transparent);
