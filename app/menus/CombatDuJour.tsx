@@ -4,8 +4,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import RestoBadge from "@/app/components/RestoBadge";
 import { useVotant } from "@/app/components/useVotant";
+import Bandeau from "@/app/dilemme/Bandeau";
+import CompteARebours, { useFinDesVotes } from "@/app/dilemme/CompteARebours";
+import Eclair from "@/app/dilemme/Eclair";
 import { Couverts } from "@/app/dilemme/VisuelPlat";
 import type { Cote } from "@/lib/dilemme";
+import { commentaireScore, lignesBandeau, surnomResto } from "@/lib/dilemme-hype";
 import { libelleVoix } from "@/lib/dilemme-libelles";
 import { statutVote } from "@/lib/dilemme-rappel";
 import type { EtatDuel, PlatDuel } from "@/lib/dilemme-serveur";
@@ -23,11 +27,16 @@ function Coin({ cote, plat, monVote }: { cote: Cote; plat: PlatDuel; monVote: bo
       <span className={styles.photo} aria-hidden="true">
         {plat.image ? <img src={plat.image.src} alt="" loading="lazy" decoding="async" /> : <Couverts className={styles.couverts} />}
       </span>
+      {/* Flashs des photographes au bord du ring. */}
+      <span className={styles.flash} aria-hidden="true" />
+      <span className={styles.flash} aria-hidden="true" />
+      <span className={styles.flash} aria-hidden="true" />
       <span className={styles.coinTexte}>
         <RestoBadge nom={plat.restaurant} variante="chip" />
         <span className={styles.nom}>{plat.nom}</span>
-        {monVote && <span className={styles.tonVote}>Ton vote</span>}
+        <span className={styles.surnom}>{surnomResto(plat.restaurant)}</span>
       </span>
+      {monVote && <span className={styles.tonVote}>Ton vote</span>}
     </div>
   );
 }
@@ -66,7 +75,10 @@ export default function CombatDuJour({ duel }: { duel: EtatDuel }) {
     };
   }, [duel.ouvert]);
 
-  const s = statutVote(etat, votant, pret);
+  const restant = useFinDesVotes();
+  const s0 = statutVote(etat, votant, pret);
+  // Minuit passé, accueil resté ouvert : plus de rappel pour un duel clos.
+  const s = restant === 0 && s0.statut === "a-voter" ? ({ statut: "clos" } as const) : s0;
   const choix = s.statut === "vote" ? s.choix : null;
   const { a, b } = etat.dilemme;
   const r = etat.resume;
@@ -82,6 +94,8 @@ export default function CombatDuJour({ duel }: { duel: EtatDuel }) {
         <Coin cote="a" plat={a} monVote={choix === "a"} />
         <Coin cote="b" plat={b} monVote={choix === "b"} />
         <span className={styles.etoile} aria-hidden="true" />
+        <Eclair cote="a" className={styles.eclair} />
+        <Eclair cote="b" className={styles.eclair} />
         <span className={styles.vs} aria-hidden="true">VS</span>
         <span className="sr-only">{a.nom} contre {b.nom}</span>
       </div>
@@ -91,12 +105,18 @@ export default function CombatDuJour({ duel }: { duel: EtatDuel }) {
         {(s.statut === "inconnu" || s.statut === "clos") && <span className={styles.reserve} aria-hidden="true" />}
         {s.statut === "a-voter" && (
           <p className={styles.rappel}>
-            <span className={styles.point} aria-hidden="true" />
-            Tu n&apos;as pas encore voté
+            <span className={styles.rappelLigne}>
+              <span className={styles.point} aria-hidden="true" />
+              Tu n&apos;as pas encore voté
+            </span>
+            <span className={styles.compte}>
+              Fin des votes dans <CompteARebours restant={restant} className={styles.chrono} />
+            </span>
           </p>
         )}
         {s.statut === "vote" && (
           <div className={styles.score}>
+            <p className={styles.commentaire}>{commentaireScore(r)}</p>
             <div className={styles.jauge} aria-hidden="true">
               <span style={{ scale: `${r.pctA / 100} 1` }} />
             </div>
@@ -114,6 +134,8 @@ export default function CombatDuJour({ duel }: { duel: EtatDuel }) {
           </svg>
         </Link>
       </div>
+
+      <Bandeau lignes={lignesBandeau(a.nom, b.nom)} className={styles.bandeau} />
     </section>
   );
 }

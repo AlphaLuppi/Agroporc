@@ -6,10 +6,14 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Re
 import RestoBadge from "../components/RestoBadge";
 import { AvatarPersonnage, GrilleVotants } from "../components/SelecteurVotant";
 import { useVotant } from "../components/useVotant";
+import Bandeau from "./Bandeau";
+import CompteARebours, { useFinDesVotes } from "./CompteARebours";
+import Eclair from "./Eclair";
 import ResultatsCote from "./ResultatsCote";
 import VisuelPlat from "./VisuelPlat";
 import { celebrerVote } from "./animations-vote";
 import { formatDate } from "@/lib/format";
+import { commentaireScore, lignesBandeau, surnomResto } from "@/lib/dilemme-hype";
 import { libelleService, libelleTotalVotants } from "@/lib/dilemme-libelles";
 import { ecrireVotant } from "@/lib/votant";
 import type { Cote } from "@/lib/dilemme";
@@ -65,6 +69,7 @@ function CarteDuel({
         </span>
       </div>
       <h2 id={titreId} className={styles.nomPlat}>{plat.nom}</h2>
+      <p className={styles.surnom}>{surnomResto(plat.restaurant)}</p>
       {service && <p className={styles.meta}>{service}</p>}
       <div className={`${styles.coteResultats} ${ouvert ? styles.coteReserve : ""}`} aria-live="polite">
         {!masque && <ResultatsCote voix={voix} pct={pct} votants={votants} />}
@@ -241,13 +246,23 @@ export default function DilemmeDuel({
     return () => window.removeEventListener("focus", surFocus);
   }, [affichageDuJour, router]);
 
+  const restant = useFinDesVotes();
+  // Habillage d'affiche (bandeau, tampon, compte à rebours) : duel du jour encore ouvert seulement.
+  const enDirect = etat.ouvert && affichageDuJour;
+
   const credit = [etat.dilemme.a.image?.credit, etat.dilemme.b.image?.credit].find(Boolean);
   const nomEnAttente = attente ? etat.dilemme[attente].nom : null;
 
   return (
     <section className={styles.section} aria-label="Le duel">
+      {enDirect && <Bandeau lignes={lignesBandeau(etat.dilemme.a.nom, etat.dilemme.b.nom)} className={styles.bandeau} />}
       <div className={styles.duelTete}>
         <p className={styles.dateDuel}>{formatDate(etat.jour)}</p>
+        {enDirect && restant !== 0 && (
+          <p className={styles.compte}>
+            Fin des votes dans <CompteARebours restant={restant} className={styles.chrono} />
+          </p>
+        )}
         <div className={styles.voisins}>
           {precedent && (
             <Link href={hrefJour(precedent, precedent === aujourdhui)} className={styles.lienDuel}>← Duel précédent</Link>
@@ -302,11 +317,19 @@ export default function DilemmeDuel({
         </div>
       )}
 
-      <div className={styles.duel}>
+      <div className={styles.duel} data-duel>
+        {enDirect && <span className={styles.fight} aria-hidden="true">FIGHT !</span>}
         <CarteDuel cote="a" plat={etat.dilemme.a} etat={etat} masque={masque} monVote={monVote} enCours={enCours} onVoter={voter} boutonRef={(el) => { boutons.current.a = el; }} />
-        <span className={styles.contre} aria-hidden="true">VS</span>
+        <span className={styles.contreZone} aria-hidden="true">
+          <span className={styles.etoileVs} />
+          <Eclair cote="a" className={styles.eclair} />
+          <Eclair cote="b" className={styles.eclair} />
+          <span className={styles.contre}>VS</span>
+        </span>
         <CarteDuel cote="b" plat={etat.dilemme.b} etat={etat} masque={masque} monVote={monVote} enCours={enCours} onVoter={voter} boutonRef={(el) => { boutons.current.b = el; }} />
       </div>
+
+      {!masque && <p className={styles.commentaire}>{commentaireScore(etat.resume)}</p>}
 
       {etat.ouvert && masque && (
         // Place réservée dès le rendu serveur (le texte arrive après l'hydratation) : pas de saut de mise en page.
