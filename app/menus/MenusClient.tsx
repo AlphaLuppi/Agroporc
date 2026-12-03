@@ -220,7 +220,7 @@ export default function MenusClient({ semaine, cartes, today, defaultIdx, weekLa
 
       {vue === "semaine" && (
         <div key="vue-semaine" className={`${styles.vueEntre} ${styles.pile}`} data-charge={chargeSemaine ? "" : undefined}>
-          <div className={`${styles.titre} ${styles.large1180}`}>
+          <div className={`${styles.titre} ${styles.large1180}`} data-pdj-large>
             <h1>Semaine du {weekLabel}</h1>
             <div className="flex items-center gap-2 flex-wrap">
               {semaineNav}
