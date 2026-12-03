@@ -29,6 +29,8 @@ import {
   type Quat, type RGB, type TypeEffet,
 } from "./rendu-modele";
 import { creerStade, type StadeRendu } from "./rendu-stade";
+import { creerPanneauxPub } from "../agroparc3d/panneaux-pub";
+import { placementsStade } from "./pubs-stade";
 import { modeleSkin, type ModeleSkin } from "./skins";
 import type { Base, Vec3 } from "./vec";
 
@@ -161,6 +163,9 @@ export function creerRenduRocket(m: Readonly<MondeRocket>, opts: OptionsRendu): 
 
   const stade: StadeRendu = creerStade(m, { qualite: opts.qualite, mouvementReduit: opts.mouvementReduit, nomsEquipes: opts.nomsEquipes });
   racine.add(stade.groupe);
+  // panneaux LED des murs latéraux (décor seul, la physique ne les voit pas)
+  const pubsStade = creerPanneauxPub(racine, placementsStade(), { structure: false, dos: false, qualite: opts.qualite });
+  garder({ dispose: () => pubsStade.liberer() });
   const effets: Effets = creerEffets(racine);
   // les traces de pneus attendent une `Scene` mais n'appellent que add / remove : la racine (repère local) convient
   const traces: TracesPneus = creerTracesPneus(racine as unknown as THREE.Scene);

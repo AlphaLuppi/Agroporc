@@ -27,6 +27,8 @@
 import * as THREE from "three";
 import type { SceneData } from "../agroparc3d/types";
 import { C, construireDecor, qualiteParDefaut } from "../agroparc3d/decor";
+import { creerPanneauxPub, type PanneauxPubHandle } from "../agroparc3d/panneaux-pub";
+import { placerPanneauxPub } from "../agroparc3d/pubs";
 import { creerPostTraitement, type PostTraitement } from "../fps/rendu";
 import {
   CHAT_NUL,
@@ -174,6 +176,7 @@ export function creerJeuRocket(canvas: HTMLCanvasElement, data: SceneData, opts:
 
   // Tout ce qui suit peut lever (géométries, nuanceurs) : en cas d'échec on libère le renderer et on rend la main sans exception.
   let decor: THREE.Group | null = null;
+  let pubsSite: PanneauxPubHandle | null = null;
   let post: PostTraitement | null = null;
   let rendu: RenduRocket | null = null;
   let sons: SonsRocket | null = null;
@@ -184,6 +187,7 @@ export function creerJeuRocket(canvas: HTMLCanvasElement, data: SceneData, opts:
     sons?.dispose();
     source?.dispose();
     rendu?.dispose();
+    pubsSite?.liberer();
     decor?.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.geometry) m.geometry.dispose();
@@ -229,6 +233,8 @@ export function creerJeuRocket(canvas: HTMLCanvasElement, data: SceneData, opts:
     sceneThree.add(decor);
     // le mobilier, les haies, les pelouses et les places sont retirés dans le rectangle du stade (+ gradins) ; routes, bâtiments et arbres restent
     construireDecor(decor, data, { fantomes: false, ambiance: "complete", qualite: qualiteParDefaut(), exclure: boitesExclusionSite() });
+    // panneaux des toits des restaurants autour du stade (aucun dans le rectangle du stade et des gradins)
+    pubsSite = creerPanneauxPub(decor, placerPanneauxPub(data, { exclure: boitesExclusionSite() }), { qualite: qualiteParDefaut() });
     post = creerPostTraitement(renderer, sceneThree, camera);
     const s: SonsRocket = creerSonsRocket();
     sons = s;

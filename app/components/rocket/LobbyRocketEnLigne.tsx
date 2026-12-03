@@ -12,6 +12,7 @@ import {
 import ChoixSkinRocket from "./ChoixSkinRocket";
 import type { PropsLobbyRocketEnLigne } from "./contrats";
 import styles from "./Rocket.module.css";
+import CombatDuJourAuto from "@/app/dilemme/CombatDuJourAuto";
 
 interface OptionRadio<T extends string | number> {
   valeur: T;
@@ -362,6 +363,7 @@ export default function LobbyRocketEnLigne({
         <p className={styles.tactile} role="note">Rocket Muche se joue au clavier ou à la manette : branchez une manette pour jouer sur cet appareil.</p>
       )}
       {corps}
+      <CombatDuJourAuto className={styles.pubDuel} />
     </aside>
   );
 }

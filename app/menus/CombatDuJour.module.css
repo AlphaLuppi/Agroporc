@@ -4,6 +4,8 @@
  * Entrée : les coins arrivent de chaque côté, le VS tombe, le ring encaisse. Rien ne bouge avec
  * prefers-reduced-motion.
  */
+/* Conteneur de requête : la bannière suit SA largeur (colonne de l'accueil, lobby de 340 px du Palantir), pas celle de l'écran. */
+.cadre { container: combat / inline-size; }
 .banniere {
   --pli: 22px; /* décalage horizontal de la diagonale */
   --joint: 6px; /* largeur du joint entre les deux coins */
@@ -12,7 +14,9 @@
   position: relative; display: flex; flex-direction: column; gap: 10px;
   margin-top: 10px; padding: 18px 10px 10px;
   border: 1px solid var(--border-control); border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--surface); color: var(--text);
+  /* police du site, même posée dans un lobby du Palantir (police à chasse fixe) */
+  font-family: var(--font-body, system-ui, sans-serif); text-transform: none; letter-spacing: normal;
   animation: monter 380ms var(--m-expo) backwards;
 }
 .banniere[data-statut="a-voter"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
@@ -173,7 +177,7 @@
 /* Bandeau défilant collé au bas de la bannière. */
 .bandeau { margin: 0 -10px -10px; border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px); }
 
-@media (min-width: 640px) {
+@container combat (min-width: 600px) {
   .banniere { --pli: 34px; padding: 20px 12px 12px; }
   .bandeau { margin: 0 -12px -12px; }
   .surnom { font-size: 0.74rem; }

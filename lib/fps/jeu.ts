@@ -137,6 +137,8 @@ import { ControleurTitan, MondeMonstres } from "./jeu-monstres";
 import { ECHELLE_TIGRE, TITAN, toucheTigre } from "./monstres";
 import { toucheBoiteOrientee } from "./police";
 import { creerRenduMonstres } from "./rendu-monstres";
+import { creerPanneauxPub } from "../agroparc3d/panneaux-pub";
+import { placerPanneauxPub } from "../agroparc3d/pubs";
 
 // ---------------------------------------------------------------------------------------------
 // Contrat avec l'hôte
@@ -284,6 +286,10 @@ export function lancerJeu(canvas: HTMLCanvasElement, sceneBrute: SceneData, clie
   // décor secondaire (mobilier, haies, pelouses, places) absent de la boîte de la carte des zombies, agrandie de 6 m : ses aménagements maison le remplacent
   const boiteZ = { x0: BORNES_ZOMBIES.x0 - 6, z0: BORNES_ZOMBIES.z0 - 6, x1: BORNES_ZOMBIES.x1 + 6, z1: BORNES_ZOMBIES.z1 + 6 };
   construireDecor(decor, data, { fantomes: false, destruction, ambiance: modeZ ? "zombies" : "complete", qualite: qualiteParDefaut(), exclure: modeZ ? [boiteZ] : undefined });
+  // Panneaux publicitaires sur les toits des restaurants : ni dans la carte des zombies, ni sur les bâtiments creux à toit ouvert du BR.
+  const pubs = creerPanneauxPub(decor, placerPanneauxPub(data, { exclure: modeZ ? [boiteZ] : undefined, sansBatiments: donneesB?.creux }), {
+    qualite: qualiteParDefaut(), gresille: modeZ,
+  });
   /** effondrements en cours : id → instant (s, horloge locale) du début */
   const effondrements = new Map<number, number>();
   /** brèches qui s'ouvrent : id → instant du début et cercles de départ et d'arrivée (le rayon grandit en `DUREE_BRECHE_S`) */
@@ -2219,8 +2225,8 @@ export function lancerJeu(canvas: HTMLCanvasElement, sceneBrute: SceneData, clie
             effondrements.delete(id);
             ouvertures.delete(id);
             // (v8, zombies) une porte ouverte est effacée, sans tas de gravats
-            if (ruines.has(id)) { detruireBatiment(monde, id); if (piecesPortes.has(id)) destruction.effacer(id); else destruction.poser(id, 1); }
-            else if ((pr.h === 0 && pr.hOrigine > 0) || pr.creux) { releverBatiment(monde, id); destruction.poser(id, 0); }
+            if (ruines.has(id)) { detruireBatiment(monde, id); if (piecesPortes.has(id)) destruction.effacer(id); else destruction.poser(id, 1); pubs.masquerBatiment(id); }
+            else if ((pr.h === 0 && pr.hOrigine > 0) || pr.creux) { releverBatiment(monde, id); destruction.poser(id, 0); pubs.masquerBatiment(id, false); }
             const x = br.get(id);
             if (x && !ruines.has(id)) { poserBreche(monde, id, { x: x[1], z: x[2], r: x[3] }); destruction.breche(id, x[1], x[2], x[3]); }
             else destruction.breche(id, 0, 0, 0);
@@ -2247,6 +2253,7 @@ export function lancerJeu(canvas: HTMLCanvasElement, sceneBrute: SceneData, clie
             continue;
           }
           effondrements.set(id, t);
+          pubs.masquerBatiment(id);
           const b = data.buildings[id];
           const r = emprise(b.r);
           rm.explosion([b.c[0], b.h * 0.4, b.c[1]], Math.min(14, 4 + b.h * 0.6));

@@ -12,6 +12,7 @@ import type { PropsLobbyRocket } from "./contrats";
 import ChoixSkinRocket from "./ChoixSkinRocket";
 import PanneauReglagesRocket from "./PanneauReglagesRocket";
 import styles from "./Rocket.module.css";
+import CombatDuJourAuto from "@/app/dilemme/CombatDuJourAuto";
 
 interface OptionRadio<T extends string | number> {
   valeur: T;
@@ -152,6 +153,7 @@ export default function LobbyRocket({ config, surConfig, reglages, surReglages, 
           Lancer<span> · {libelleConfig(config)}</span>
         </button>
       </div>
+      <CombatDuJourAuto className={styles.pubDuel} />
     </aside>
   );
 }
