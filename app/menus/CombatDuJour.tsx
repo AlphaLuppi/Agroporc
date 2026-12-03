@@ -98,7 +98,7 @@ export default function CombatDuJour({ duel }: { duel: EtatDuel }) {
         {s.statut === "vote" && (
           <div className={styles.score}>
             <div className={styles.jauge} aria-hidden="true">
-              <span style={{ width: `${r.pctA}%` }} />
+              <span style={{ scale: `${r.pctA / 100} 1` }} />
             </div>
             <p className={styles.scoreChiffres}>
               <b>{r.pctA} %</b>

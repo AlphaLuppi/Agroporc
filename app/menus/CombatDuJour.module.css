@@ -106,9 +106,10 @@
 
 .score { display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; }
 .jauge { height: 10px; overflow: hidden; border-radius: 999px; background: var(--text-muted); }
+/* La part de A est un scale (posé en ligne), pas une largeur : pas de recalcul de mise en page quand les décomptes changent. Le bout arrondi vient du overflow de .jauge. */
 .jauge span {
-  display: block; height: 100%; border-radius: 999px 0 0 999px; background: var(--accent);
-  transform-origin: left; transition: width 0.5s var(--m-expo); animation: jaugeMonte 700ms var(--m-expo) 350ms backwards;
+  display: block; width: 100%; height: 100%; background: var(--accent);
+  transform-origin: left; transition: scale 0.5s var(--m-expo); animation: jaugeMonte 700ms var(--m-expo) 350ms backwards;
 }
 .scoreChiffres { margin: 0; display: flex; justify-content: space-between; gap: 8px; font-size: 0.8rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .scoreChiffres b { font-size: 0.95rem; color: var(--text); }
