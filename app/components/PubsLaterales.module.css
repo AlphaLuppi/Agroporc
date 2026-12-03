@@ -22,7 +22,7 @@
   height: min(calc(var(--l) * 3.05), calc(100vh - 116px));
   background: #17110a; border-radius: 10px; cursor: pointer; user-select: none;
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(0 0 0 / 0.6);
-  animation: arrive 420ms cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  animation: arrive 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   transition: scale 160ms ease;
 }
 .pub:hover { scale: 1.03; }
