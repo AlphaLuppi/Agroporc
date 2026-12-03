@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import RestoBadge from "@/app/components/RestoBadge";
 import { useVotant } from "@/app/components/useVotant";
 import Bandeau from "@/app/dilemme/Bandeau";
@@ -52,6 +52,8 @@ export default function CombatDuJour({ duel }: { duel: EtatDuel }) {
   const votant = useVotant();
   const pret = useSyncExternalStore(() => () => {}, () => true, () => false);
   const jour = useRef(duel.jour);
+  // identifiant unique : l'accueil et un lobby du Palantir peuvent afficher la bannière en même temps
+  const titreId = useId();
 
   useEffect(() => {
     if (!duel.ouvert) return;
@@ -84,58 +86,60 @@ export default function CombatDuJour({ duel }: { duel: EtatDuel }) {
   const r = etat.resume;
 
   return (
-    <section className={styles.banniere} data-statut={s.statut} aria-labelledby="combat-du-jour">
-      <p className={styles.bande}>
-        <span id="combat-du-jour">Combat du jour</span>
-        <span className={styles.date}>{formatDateCourte(etat.jour)}</span>
-      </p>
+    <div className={styles.cadre}>
+      <section className={styles.banniere} data-statut={s.statut} aria-labelledby={titreId}>
+        <p className={styles.bande}>
+          <span id={titreId}>Combat du jour</span>
+          <span className={styles.date}>{formatDateCourte(etat.jour)}</span>
+        </p>
 
-      <div className={styles.ring}>
-        <Coin cote="a" plat={a} monVote={choix === "a"} />
-        <Coin cote="b" plat={b} monVote={choix === "b"} />
-        <span className={styles.etoile} aria-hidden="true" />
-        <Eclair cote="a" className={styles.eclair} />
-        <Eclair cote="b" className={styles.eclair} />
-        <span className={styles.vs} aria-hidden="true">VS</span>
-        <span className="sr-only">{a.nom} contre {b.nom}</span>
-      </div>
+        <div className={styles.ring}>
+          <Coin cote="a" plat={a} monVote={choix === "a"} />
+          <Coin cote="b" plat={b} monVote={choix === "b"} />
+          <span className={styles.etoile} aria-hidden="true" />
+          <Eclair cote="a" className={styles.eclair} />
+          <Eclair cote="b" className={styles.eclair} />
+          <span className={styles.vs} aria-hidden="true">VS</span>
+          <span className="sr-only">{a.nom} contre {b.nom}</span>
+        </div>
 
-      <div className={styles.pied}>
-        {/* Rendu serveur (personnage inconnu) : place réservée à la hauteur du rappel ou du score. */}
-        {(s.statut === "inconnu" || s.statut === "clos") && <span className={styles.reserve} aria-hidden="true" />}
-        {s.statut === "a-voter" && (
-          <p className={styles.rappel}>
-            <span className={styles.rappelLigne}>
-              <span className={styles.point} aria-hidden="true" />
-              Tu n&apos;as pas encore voté
-            </span>
-            <span className={styles.compte}>
-              Fin des votes dans <CompteARebours restant={restant} className={styles.chrono} />
-            </span>
-          </p>
-        )}
-        {s.statut === "vote" && (
-          <div className={styles.score}>
-            <p className={styles.commentaire}>{commentaireScore(r)}</p>
-            <div className={styles.jauge} aria-hidden="true">
-              <span style={{ scale: `${r.pctA / 100} 1` }} />
-            </div>
-            <p className={styles.scoreChiffres}>
-              <b>{r.pctA} %</b>
-              <span>{libelleVoix(r.total)}</span>
-              <b>{r.pctB} %</b>
+        <div className={styles.pied}>
+          {/* Rendu serveur (personnage inconnu) : place réservée à la hauteur du rappel ou du score. */}
+          {(s.statut === "inconnu" || s.statut === "clos") && <span className={styles.reserve} aria-hidden="true" />}
+          {s.statut === "a-voter" && (
+            <p className={styles.rappel}>
+              <span className={styles.rappelLigne}>
+                <span className={styles.point} aria-hidden="true" />
+                Tu n&apos;as pas encore voté
+              </span>
+              <span className={styles.compte}>
+                Fin des votes dans <CompteARebours restant={restant} className={styles.chrono} />
+              </span>
             </p>
-          </div>
-        )}
-        <Link href="/dilemme" className={styles.cta}>
-          {s.statut === "a-voter" ? "Choisis ton camp" : s.statut === "inconnu" ? "Voir le combat" : "Voir les résultats"}
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <polyline points="9 6 15 12 9 18" />
-          </svg>
-        </Link>
-      </div>
+          )}
+          {s.statut === "vote" && (
+            <div className={styles.score}>
+              <p className={styles.commentaire}>{commentaireScore(r)}</p>
+              <div className={styles.jauge} aria-hidden="true">
+                <span style={{ scale: `${r.pctA / 100} 1` }} />
+              </div>
+              <p className={styles.scoreChiffres}>
+                <b>{r.pctA} %</b>
+                <span>{libelleVoix(r.total)}</span>
+                <b>{r.pctB} %</b>
+              </p>
+            </div>
+          )}
+          <Link href="/dilemme" className={styles.cta}>
+            {s.statut === "a-voter" ? "Choisis ton camp" : s.statut === "inconnu" ? "Voir le combat" : "Voir les résultats"}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="9 6 15 12 9 18" />
+            </svg>
+          </Link>
+        </div>
 
-      <Bandeau lignes={lignesBandeau(a.nom, b.nom)} className={styles.bandeau} />
-    </section>
+        <Bandeau lignes={lignesBandeau(a.nom, b.nom)} className={styles.bandeau} />
+      </section>
+    </div>
   );
 }

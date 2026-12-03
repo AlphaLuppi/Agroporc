@@ -201,3 +201,6 @@
 .segmentNiveau:has(input:checked)::before { content: "✓ "; content: "✓ " / ""; margin-right: 4px; }
 
 .srSeul { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Bannière « Combat du jour » de l'accueil, au-dessus du bouton d'entrée. */
+.pubDuel { margin: 14px 0 4px; }

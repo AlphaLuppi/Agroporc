@@ -18,6 +18,8 @@ import type { Cachette } from "./cachettes";
 import { creerTigreCache, type TigreCache } from "./tigre";
 import { placerEtiquette, rectEtiquette, type RectEtiquette } from "./etiquettes";
 import { C, construireDecor, creerAvionFilaire, edgesOf, qualiteParDefaut } from "./decor";
+import { creerPanneauxPub } from "./panneaux-pub";
+import { placerPanneauxPub } from "./pubs";
 import {
   CADRAGES, brouillardInterpole, dureeTransition, impulsionBloom, interpolerCadrage, leveDeTransition, poseCadrage, type Pose,
 } from "../fps/apercu-cadrage";
@@ -199,6 +201,8 @@ export function createAgroparcScene(canvas: HTMLCanvasElement, labelsEl: HTMLEle
   scene.add(decorArene);
   const qualite = qualiteParDefaut();
   construireDecor(scene, data, { fantomes: true, detail: qualite !== "basse", qualite, eviter: opts.cachettes?.map((c): Vec2 => [c.x, c.z]), racineBatiments: decorArene });
+  // Panneaux publicitaires sur les toits des restaurants : dans le groupe des bâtiments de l'arène, masqués avec eux pendant les aperçus.
+  const pubs = creerPanneauxPub(decorArene, placerPanneauxPub(data), { qualite });
 
   // ---------- POI markers + labels ----------
   const markers: Marker[] = [];
@@ -864,6 +868,7 @@ export function createAgroparcScene(canvas: HTMLCanvasElement, labelsEl: HTMLEle
     },
     dispose() {
       disposed = true;
+      pubs.liberer();
       rendu?.dispose();
       rendu = null;
       tigre?.dispose();

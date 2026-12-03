@@ -372,3 +372,6 @@
 @media (prefers-reduced-motion: reduce) {
   .lobby, .banniere, .fil li, .chat li, .menuChat, .dialogue, .panneau > aside { animation: none; }
 }
+
+/* Bannière « Combat du jour » de l'accueil, en bas du lobby. */
+.pubDuel { margin-top: 18px; }
