@@ -87,6 +87,8 @@ export default function CombatDuJour({ duel }: { duel: EtatDuel }) {
       </div>
 
       <div className={styles.pied}>
+        {/* Rendu serveur (personnage inconnu) : place réservée à la hauteur du rappel ou du score. */}
+        {(s.statut === "inconnu" || s.statut === "clos") && <span className={styles.reserve} aria-hidden="true" />}
         {s.statut === "a-voter" && (
           <p className={styles.rappel}>
             <span className={styles.point} aria-hidden="true" />
