@@ -68,9 +68,10 @@
 /* ── Le duel : deux cartes et une pastille « contre » ── */
 .duel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: stretch; }
 .contre {
-  align-self: center; justify-self: center; display: grid; place-items: center; width: 58px; height: 58px;
-  border: 1px solid var(--border-control); border-radius: 999px; background: var(--surface); color: var(--text-secondary);
-  font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+  align-self: center; justify-self: center; display: grid; place-items: center; width: 62px; height: 62px; rotate: -8deg;
+  border: 3px solid var(--bg); border-radius: 999px; background: var(--accent); color: var(--accent-text);
+  font-family: var(--font-heading); font-size: 1.4rem; font-weight: 900; font-style: italic; letter-spacing: -0.02em;
+  box-shadow: 0 0 0 4px var(--accent-glow), 0 6px 18px rgba(0, 0, 0, 0.3);
 }
 .cote {
   --pad-y: 14px; --pad-x: 14px;
@@ -106,10 +107,38 @@ html[data-theme="tigre"] .cote, html[data-theme="tigre"] .carte:not(:hover) { bo
 /* Duel ouvert : la hauteur d'un bloc de résultats est réservée (barre, chiffres, votants), le rendu serveur et le rendu client ont la même carte. */
 .coteReserve { min-height: 5.5rem; }
 
+/*
+ * Arrivée sur le duel : les deux plats entrent chacun de son côté (de haut et de bas sur mobile,
+ * où ils sont empilés), puis le VS tombe entre eux et le ring encaisse. Rejoué à chaque duel
+ * affiché (DilemmeDuel a pour clé le jour), jamais au vote.
+ */
+.duel { --entree: 22px; --m-spring: var(--ease-spring, cubic-bezier(.34, 1.56, .64, 1)); --m-expo: var(--ease-out-expo, cubic-bezier(.16, 1, .3, 1)); }
+.duel { animation: encaisse 260ms ease-out 620ms; }
+.cote[data-cote="a"] { animation: coteA 560ms var(--m-expo) backwards; }
+.cote[data-cote="b"] { animation: coteB 560ms var(--m-expo) 90ms backwards; }
+.contre { animation: vsFrappe 460ms var(--m-spring) 340ms backwards; }
+@keyframes coteA { from { opacity: 0; translate: 0 calc(-1 * var(--entree)); } }
+@keyframes coteB { from { opacity: 0; translate: 0 var(--entree); } }
+@keyframes vsFrappe {
+  0% { opacity: 0; scale: 2.6; rotate: -40deg; }
+  60% { opacity: 1; }
+  100% { scale: 1; rotate: -8deg; }
+}
+@keyframes encaisse {
+  25% { translate: -4px 0; }
+  50% { translate: 3px 0; }
+  75% { translate: -2px 0; }
+}
+
 /* ── Résultats d'un côté ── */
 .resultat { display: flex; flex-direction: column; gap: 8px; }
 .barre { height: 10px; overflow: hidden; border: 1px solid var(--border-control); border-radius: 999px; background: var(--surface-hover); }
-.barre span { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.5s var(--ease-out-expo); }
+.barre span {
+  display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.5s var(--ease-out-expo);
+  /* La barre se remplit à son apparition (résultats révélés après le vote) ; ensuite seule la largeur change. */
+  transform-origin: left; animation: barreMonte 700ms var(--ease-out-expo, ease-out) 80ms backwards;
+}
+@keyframes barreMonte { from { scale: 0 1; } }
 .chiffres { margin: 0; font-size: 0.9rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .chiffres strong { font-size: 1.15rem; color: var(--text); white-space: nowrap; }
 .votants { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 24px; }
@@ -195,6 +224,9 @@ html[data-theme="tigre"] .cote, html[data-theme="tigre"] .carte:not(:hover) { bo
 
 @media (min-width: 640px) {
   .duel { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .cote[data-cote="a"] { animation-name: coteGauche; }
+  .cote[data-cote="b"] { animation-name: coteDroite; }
+  .contre { width: 72px; height: 72px; font-size: 1.65rem; }
   .grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .recherche { flex-direction: row; flex-wrap: wrap; align-items: flex-end; }
   .recherche .champ:first-child { flex: 1 1 240px; }
@@ -204,6 +236,9 @@ html[data-theme="tigre"] .cote, html[data-theme="tigre"] .carte:not(:hover) { bo
 @media (min-width: 960px) {
   .grille { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+@keyframes coteGauche { from { opacity: 0; translate: -56px 0; } }
+@keyframes coteDroite { from { opacity: 0; translate: 56px 0; } }
 @media (prefers-reduced-motion: reduce) {
   .vote, .ligneDuel, .barre span { transition: none; }
+  .duel, .cote[data-cote], .contre, .barre span { animation: none; }
 }

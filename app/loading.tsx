@@ -6,6 +6,8 @@ import styles from "./menus/menus.module.css";
 export default function Chargement() {
   return (
     <SkeletonPage label="Chargement des plats du jour…" className={styles.root}>
+      {/* Bannière « Combat du jour » (CombatDuJour) : même hauteur, pour que le menu ne saute pas. */}
+      <Skeleton className="pdj-skel-carte combat-squelette" style={{ marginTop: 10 }} />
       <Skeleton className="pdj-skel-carte self-start" style={{ width: "min(360px, 100%)", height: 42 }} />
       <div className={styles.titre}>
         <Skeleton style={{ width: "min(220px, 55%)", height: 28 }} />

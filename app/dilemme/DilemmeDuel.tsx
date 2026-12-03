@@ -8,6 +8,7 @@ import { AvatarPersonnage, GrilleVotants } from "../components/SelecteurVotant";
 import { useVotant } from "../components/useVotant";
 import ResultatsCote from "./ResultatsCote";
 import VisuelPlat from "./VisuelPlat";
+import { celebrerVote } from "./animations-vote";
 import { formatDate } from "@/lib/format";
 import { libelleService, libelleTotalVotants } from "@/lib/dilemme-libelles";
 import { ecrireVotant } from "@/lib/votant";
@@ -54,7 +55,7 @@ function CarteDuel({
   const aVote = monVote === cote;
 
   return (
-    <article className={styles.cote} aria-labelledby={titreId} aria-busy={enCours === cote || undefined}>
+    <article className={styles.cote} data-cote={cote} aria-labelledby={titreId} aria-busy={enCours === cote || undefined}>
       <VisuelPlat src={plat.image?.src ?? null} nom={plat.nom} />
       <div className={styles.coteTete}>
         <RestoBadge nom={plat.restaurant} variante="chip" complet />
@@ -155,6 +156,7 @@ export default function DilemmeDuel({
         if (res.ok && corps && typeof corps === "object" && "dilemme" in corps) {
           setEtat(corps as EtatDuel);
           setVoirResultats(true);
+          if (cote) celebrerVote(boutons.current[cote], boutons.current[cote === "a" ? "b" : "a"]);
         } else {
           setErreur(messageErreur(corps, cote
             ? "Le vote n'a pas pu être enregistré. Réessaie dans un instant."
@@ -302,7 +304,7 @@ export default function DilemmeDuel({
 
       <div className={styles.duel}>
         <CarteDuel cote="a" plat={etat.dilemme.a} etat={etat} masque={masque} monVote={monVote} enCours={enCours} onVoter={voter} boutonRef={(el) => { boutons.current.a = el; }} />
-        <span className={styles.contre} aria-hidden="true">contre</span>
+        <span className={styles.contre} aria-hidden="true">VS</span>
         <CarteDuel cote="b" plat={etat.dilemme.b} etat={etat} masque={masque} monVote={monVote} enCours={enCours} onVoter={voter} boutonRef={(el) => { boutons.current.b = el; }} />
       </div>
 
