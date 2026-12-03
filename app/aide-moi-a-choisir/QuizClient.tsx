@@ -263,7 +263,7 @@ export default function QuizClient({ pool, desserts, hasJour }: { pool: PoolPlat
   );
 
   return (
-    <div className={styles.root}>
+    <div className={styles.root} data-pdj-large>
       <header className={styles.entete}>
         <h1>Aide-moi à choisir</h1>
         <p>Quelques questions, et on te trouve le plat idéal du jour.</p>

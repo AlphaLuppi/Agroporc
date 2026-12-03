@@ -7,6 +7,8 @@ const COLONNES = [2, 2, 6, 5, 3, 3];
 export default function Chargement() {
   return (
     <SkeletonPage label="Chargement du quiz…" className={styles.root}>
+      {/* vue large : écarte les pubs latérales dès le squelette (PubsLaterales) */}
+      <span hidden data-pdj-large />
       <div className="flex flex-col gap-2">
         <Skeleton style={{ width: "min(260px, 70%)", height: 30 }} />
         <Skeleton style={{ width: "min(420px, 90%)", height: 14 }} />

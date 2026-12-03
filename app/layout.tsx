@@ -6,6 +6,7 @@ import { MyrtilleEasterEgg } from "./components/MyrtilleEasterEgg";
 import { MacronEasterEgg } from "./components/MacronEasterEgg";
 import { FondChatEasterEgg } from "./components/FondChatEasterEgg";
 import { TigreCourant } from "./components/TigreCourant";
+import { PubsLaterales } from "./components/PubsLaterales";
 
 export const metadata: Metadata = {
   title: "Agroporc",
@@ -504,6 +505,8 @@ export default function RootLayout({
             <span>Le projet est open source &mdash; viens contribuer sur GitHub&nbsp;!</span>
           </a>
         </div>
+        {/* après le pied de page (même z-index) : les pubs passent au-dessus de lui, sous le contenu */}
+        <PubsLaterales />
         <ClientScripts />
         <MyrtilleEasterEgg />
         <MacronEasterEgg />
