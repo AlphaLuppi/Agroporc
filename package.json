@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "db:migrate": "node lib/migrate.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "baston": "node scripts/baston/jouer.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.3.0",
