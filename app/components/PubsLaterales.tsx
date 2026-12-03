@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ANNONCES } from "@/lib/agroparc3d/pubs";
 import { CHARACTERS } from "@/lib/characters";
-import { delaiRotationMs, tirerPub, vuesPub, type PubSite } from "@/lib/pubs-site";
+import { ecouterCode } from "@/lib/code-secret";
+import { CLE_PUBS, CODE_PUBS, delaiRotationMs, tirerPub, vuesPub, type PubSite } from "@/lib/pubs-site";
 import { RESTAURANTS } from "@/lib/restaurants";
 import s from "./PubsLaterales.module.css";
 
 /**
- * Fausses pubs latérales : une colonne de chaque côté du contenu, dans l'espace libre des écrans larges (rien en dessous de 1280 px de
+ * Fausses pubs latérales, cachées par défaut : taper « pub » au clavier (hors champ de saisie) les affiche, le retaper les enlève, et le
+ * choix est gardé dans ce navigateur (`localStorage` `pdj-pubs`). Une colonne de chaque côté du contenu, dans l'espace libre des écrans larges (rien en dessous de 1280 px de
  * large ou de 560 px de haut, ni à côté d'une vue qui déborde du conteneur tant que l'écran ne fait pas 1560 px). Pubs tirées au hasard
  * dans `lib/pubs-site.ts`, renouvelées toutes les 14 à 26 s, jamais le même restaurant ni la même mise en page des deux côtés. Un clic passe à la suivante.
  * Décoratif : `aria-hidden`, aucun élément focalisable. Rien n'est rendu côté serveur (tirage au montage).
@@ -41,6 +43,7 @@ function tirer(precedente: Affichee | null, autre: Affichee | null): Affichee {
 
 export function PubsLaterales() {
   const [large, setLarge] = useState(false);
+  const [actif, setActif] = useState(false);
   const [pubs, setPubs] = useState<[Affichee | null, Affichee | null]>([null, null]);
   const minuteurs = useRef<[number, number]>([0, 0]);
 
@@ -51,6 +54,27 @@ export function PubsLaterales() {
     mq.addEventListener("change", maj);
     return () => mq.removeEventListener("change", maj);
   }, []);
+
+  useEffect(() => {
+    try {
+      setActif(localStorage.getItem(CLE_PUBS) === "1");
+    } catch {
+      // stockage indisponible : les pubs restent cachées jusqu'au code
+    }
+    return ecouterCode(CODE_PUBS, () =>
+      setActif((a) => {
+        try {
+          if (a) localStorage.removeItem(CLE_PUBS);
+          else localStorage.setItem(CLE_PUBS, "1");
+        } catch {
+          // navigation privée : le choix vaut pour la page seulement
+        }
+        return !a;
+      }),
+    );
+  }, []);
+
+  const visible = large && actif;
 
   const suivante = useCallback((cote: Cote) => {
     setPubs((p) => {
@@ -70,7 +94,7 @@ export function PubsLaterales() {
   }, [suivante]);
 
   useEffect(() => {
-    if (!large) return;
+    if (!visible) return;
     setPubs((p) => {
       const g = p[0] ?? tirer(null, null);
       return [g, p[1] ?? tirer(null, g)];
@@ -82,9 +106,9 @@ export function PubsLaterales() {
       window.clearTimeout(m[0]);
       window.clearTimeout(m[1]);
     };
-  }, [large, armer]);
+  }, [visible, armer]);
 
-  if (!large) return null;
+  if (!visible) return null;
   return (
     <>
       {([0, 1] as const).map((cote) => {

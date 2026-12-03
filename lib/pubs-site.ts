@@ -4,6 +4,11 @@
  * `app/components/PubsLaterales.tsx`. Les panneaux 3D du Palantir ont leur propre catalogue (`lib/agroparc3d/pubs.ts`).
  */
 
+/** Code secret à taper au clavier pour afficher ou enlever les pubs (`lib/code-secret.ts`). */
+export const CODE_PUBS = "pub";
+/** Clé `localStorage` : « 1 » quand les pubs sont affichées dans ce navigateur. */
+export const CLE_PUBS = "pdj-pubs";
+
 /** Mise en page de la pub. */
 export type GabaritPub = "miniature" | "choc" | "promo" | "temoin";
 
