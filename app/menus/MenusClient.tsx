@@ -145,7 +145,6 @@ export default function MenusClient({ semaine, cartes, today, defaultIdx, weekLa
 
   return (
     <div className={styles.root} aria-busy={chargeSemaine || undefined}>
-      {duel && <CombatDuJour duel={duel} />}
       <div
         className={styles.vues}
         role="group"
@@ -271,6 +270,9 @@ export default function MenusClient({ semaine, cartes, today, defaultIdx, weekLa
           <CarteVue slug={slug} mode={mode} />
         </div>
       )}
+
+      {/* Le vote (« Combat du jour ») est placé sous le contenu : la liste des plats d'abord, le duel ensuite. */}
+      {duel && <CombatDuJour duel={duel} />}
 
       {selection && (
         <DetailPanneau
