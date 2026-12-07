@@ -19,6 +19,14 @@ import { COTES, deCote, type Cote, type Role } from "./os";
 import { textureCorde } from "../tigre-lasso-rendu";
 import { INTERVALLE_REPLIQUE_S, REPLIQUES_MACRON, tirerReplique } from "../repliques-lasso";
 import { BULLE_KO, creerKO, type KO, type PhaseKO } from "./ko";
+import { creerPorteAccessoire, type PorteAccessoire } from "../saisons/accessoire-3d";
+import { lireSaison, mouvementReduit } from "../saisons/dom";
+
+/**
+ * Accessoire de saison (lib/saisons/accessoire-3d.ts) sur l'os de la tête : base posée sous le
+ * sommet du crâne (`HeadTop_End`), décalage en mètres dans le repère du modèle, largeur 0,26 m.
+ */
+const ACCESSOIRE = { sousSommet: 0.035, versArriere: 0.012, taille: 0.26, tangage: 0.12, gain: 0.85 };
 
 /** Pas de temps maximal d'une image (s) : un onglet qui reprend la main ne téléporte pas le coureur. */
 const DT_IMAGE_MAX = 0.05;
@@ -199,6 +207,9 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
   let ko: KO | null = null, frappe = false, graine = 1;
   let yeux = { lacet: 0, tangage: 0 };
   let raf = 0, dernier = 0, gele = false, libere = false;
+  let accessoire: PorteAccessoire | null = null;
+  /** Durée de l'image en cours (s) : ressort de la pointe de l'accessoire. */
+  let dtImage = 0;
   let largeur = 0, hauteur = 0;
   const v = new THREE.Vector3();
   // Lasso : pivot (canvas), position imposée, collier, et bulle qui dure encore un peu après.
@@ -225,6 +236,12 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
       modele = m;
       poseur = creerPoseur(m.sq);
       decale.add(m.scene);
+      // Le socle se pose d'après le squelette de REPOS (le modèle en cache garde la pose du passage d'avant).
+      const t = m.sq.i.tete, h = m.sq.pM[m.sq.i.sommet];
+      accessoire = creerPorteAccessoire(m.os[t], { p: m.sq.pM[t], q: m.sq.qM[t], s: 1 }, {
+        point: [h.x, h.y - ACCESSOIRE.sousSommet, h.z - ACCESSOIRE.versArriere],
+        taille: ACCESSOIRE.taille, tangage: ACCESSOIRE.tangage, gain: ACCESSOIRE.gain,
+      }, !mouvementReduit());
       renderer.compile(scene, camera);
     });
     chargement.catch(() => { chargement = null; });
@@ -271,6 +288,8 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
     intentions = it;
     poseur.poser(it, yeux, brasPoids > 0.002 ? { cote: brasCote, poids: brasPoids } : undefined);
     appliquerPose(modele, poseur.pose);
+    accessoire?.saison(lireSaison());
+    accessoire?.animer(dtImage);
     decale.position.set(0, 0, -it.avance);
     // Pendu au lasso : plus d'ombres au sol, la boucle serrée au poignet.
     ombre.visible = !prise;
@@ -366,6 +385,7 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
     majBras(dt);
     avancerTemps(dt);
     if (prise) tenue = rappels?.tenue?.(dt) ?? null;
+    dtImage = dt;
     dessiner();
     if (!prise && fini()) { terminer(); return; }
     if (!gele) raf = requestAnimationFrame(image);
@@ -454,6 +474,7 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
       majBras(dt);
       avancerTemps(dt);
       if (prise) tenue = rappels?.tenue?.(dt) ?? null;
+      dtImage = dt;
       dessiner();
       if (!prise && fini()) terminer();
     },
@@ -513,6 +534,8 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
       arreter();
       document.removeEventListener("visibilitychange", redemarrerHorloge);
       canvas.removeEventListener("webglcontextlost", surPerte);
+      accessoire?.dispose();
+      accessoire = null;
       if (modele) { decale.remove(modele.scene); libererGPU(modele); }
       geoOmbre.dispose(); matOmbre.dispose(); texOmbre.dispose(); texOmbrePied.dispose();
       collier.geometry.dispose(); matCollier.dispose(); texCollier.dispose();

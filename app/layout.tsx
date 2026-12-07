@@ -7,6 +7,13 @@ import { MacronEasterEgg } from "./components/MacronEasterEgg";
 import { FondChatEasterEgg } from "./components/FondChatEasterEgg";
 import { TigreCourant } from "./components/TigreCourant";
 import { PubsLaterales } from "./components/PubsLaterales";
+import { ParticulesSaison } from "./components/saisons/ParticulesSaison";
+import { SelecteurSaison } from "./components/saisons/SelecteurSaison";
+import { scriptSaison } from "@/lib/saisons/calendrier";
+import { AccessoiresSaison, cssSaisons, SymbolesSaison } from "@/lib/saisons/accessoires-svg";
+
+/** Accessoire de saison sur le smiley du logo : posé sur le haut du crâne, un peu penché. */
+const PLACE_ACCESSOIRE_LOGO = { x: "50%", y: "13%", largeur: "84%", rotation: "-12deg" };
 
 export const metadata: Metadata = {
   title: "Agroporc",
@@ -40,13 +47,19 @@ export default function RootLayout({
             __html: `(function(){var d=document.documentElement,t=localStorage.getItem('pdj-theme')||'normal';d.setAttribute('data-theme',t);addEventListener('load',function(){setTimeout(function(){d.setAttribute('data-pdj-pret','')},120)})})()`,
           }}
         />
+        {/* Saison festive (lib/saisons/) : posée avant le premier rendu, d'après la date du visiteur. */}
+        <script dangerouslySetInnerHTML={{ __html: scriptSaison() }} />
+        <style dangerouslySetInnerHTML={{ __html: cssSaisons() }} />
       </head>
       <body>
         <nav className="sticky top-0 z-50 border-b border-[var(--border)] backdrop-blur-xl" style={{ background: "var(--nav-bg)" }}>
           <div className="mx-auto flex h-16 max-w-[1180px] items-center justify-between gap-4 px-4 sm:px-8">
             <div className="nav-left flex items-center gap-4 sm:gap-6 lg:gap-10 min-w-0">
               <Link href="/" className="pdj-logo flex items-center gap-2 text-lg sm:text-xl font-bold text-[var(--accent)] no-underline tracking-wide shrink-0" style={{ fontFamily: "var(--font-heading)" }}>
-                <img src="/logo.jpg" alt="Logo Agroporc" className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover" />
+                <span className="pdj-logo-tete relative inline-block shrink-0">
+                  <img src="/logo.jpg" alt="Logo Agroporc" className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover" />
+                  <AccessoiresSaison place={PLACE_ACCESSOIRE_LOGO} />
+                </span>
                 <span>Agroporc</span>
               </Link>
               <div className="nav-links hidden xl:flex items-center gap-1.5" data-nav-links>
@@ -102,10 +115,12 @@ export default function RootLayout({
                 aria-controls="theme-menu"
                 data-menu-btn
               >
-                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="nav-theme-ico nav-theme-ico-normal w-4 h-4">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="nav-theme-ico nav-theme-ico-normal pdj-soleil-theme w-4 h-4">
                     <circle cx="12" cy="12" r="5" />
                     <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
                   </svg>
+                  {/* Saison festive : son symbole remplace le soleil (thème normal seulement). */}
+                  <SymbolesSaison className="nav-theme-ico w-4 h-4" />
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="nav-theme-ico nav-theme-ico-tigre w-4 h-4">
                     <path d="M3 7c3-3 7-4 9-2s1 6-2 9" />
                     <path d="M21 7c-3-3-7-4-9-2s-1 6 2 9" />
@@ -512,6 +527,8 @@ export default function RootLayout({
         <MacronEasterEgg />
         <FondChatEasterEgg />
         <TigreCourant />
+        <ParticulesSaison />
+        {process.env.NODE_ENV !== "production" && <SelecteurSaison />}
       </body>
     </html>
   );

@@ -1,0 +1,9 @@
+/* Particules de saison : tout l'écran, décoratif, ne capte jamais le pointeur.
+   z-index 45 : au-dessus du contenu (2), du tigre (40 à 42) et du lasso (43), sous la
+   navigation (50), les panneaux (90 et plus) et la vue 3D (1000). */
+.canvas {
+  position: fixed; inset: 0; width: 100%; height: 100%; z-index: 45;
+  pointer-events: none; user-select: none;
+  animation: apparition 900ms ease-out both;
+}
+@keyframes apparition { from { opacity: 0; } to { opacity: 1; } }

@@ -16,6 +16,16 @@ import { PETITS_MAX, petitsPourEvenement, type Evenement } from "../tigre-couran
 import { poidsMainHumaine } from "./gestes/serre-main";
 import { creerBatte } from "./batte-maillage";
 import { textureCorde } from "../tigre-lasso-rendu";
+import { creerPorteAccessoire, type PlacementAccessoire, type PorteAccessoire } from "../saisons/accessoire-3d";
+import { lireSaison, mouvementReduit } from "../saisons/dom";
+
+/**
+ * Accessoire de saison (lib/saisons/accessoire-3d.ts) porté par chaque tigre, mère et petits :
+ * posé entre les oreilles, sur l'os de la tête (repère du modèle, mètres du GLB).
+ */
+export const PLACEMENT_ACCESSOIRE_TIGRE: PlacementAccessoire = {
+  point: [0, 0.625, 0.345], taille: 0.3, tangage: 0.12, gain: 0.42,
+};
 
 /** Hauteur de la fenêtre de vue en mètres de tigre : fixe l'échelle (px par mètre = hauteur du canvas / VUE_M). */
 export const VUE_M = 3.86;
@@ -196,6 +206,10 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
   let serre = false;
 
   const tigres: Tigre[] = [];
+  /** Accessoire de saison de chaque tigre (même indice que `tigres`). */
+  const accessoires: PorteAccessoire[] = [];
+  /** Durée de l'image en cours (s) : ressort de la pointe des accessoires. */
+  let dtImage = 0;
   // Batte du geste « batte », rattachée à la main droite de la mère (lib/tigre3d/batte-maillage.ts).
   const batte = creerBatte();
   let modele: ModeleTigre | null = null;
@@ -207,6 +221,11 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
       t.groupe.visible = false;
       scene.add(t.groupe);
       tigres.push(t);
+      // Le clone est encore au repos : le socle de l'accessoire se pose d'après le squelette de repos.
+      const k = sq.i.tete;
+      accessoires.push(creerPorteAccessoire(
+        t.os[k], { p: sq.pModele[k], q: sq.qModele[k], s: sq.racine.s }, PLACEMENT_ACCESSOIRE_TIGRE, !mouvementReduit(),
+      ));
     }
     return tigres[i];
   };
@@ -297,6 +316,7 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
   function dessiner() {
     if (!troupe) return;
     const centre = troupe.centre();
+    const saison = lireSaison();
     troupe.membres.forEach((m, i) => {
       const t = tigre(i);
       t.groupe.visible = true;
@@ -306,6 +326,9 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
       // Main humaine : la mère seulement, pendant la poignée de main de « serre-main ».
       const r = m.anim.reaction;
       t.mainHumaine(i === 0 && r?.nom === "serre-main" && r.tGeste != null ? poidsMainHumaine(m.anim.t - r.tGeste) : 0);
+      // Accessoire de saison : suit la saison affichée (sélecteur de développement compris).
+      accessoires[i].saison(saison);
+      accessoires[i].animer(dtImage);
     });
     const m0 = troupe.mere;
     const eclair = m0.anim.mode === "eclair" && m0.anim.reaction === null && m0.anim.facteurVitesse > 0.5;
@@ -373,6 +396,7 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
     if (secousse > 0) secousse = Math.max(0, secousse - dt / 0.9);
     troupe.maj(dt);
     if (prise) tenue = rappels?.tenue?.(dt) ?? null;
+    dtImage = dt;
     dessiner();
     if (troupe.termine && !prise) { terminer(); return; }
     if (!gele) raf = requestAnimationFrame(image);
@@ -429,6 +453,7 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
       });
       troupe.membres.forEach((_, i) => tigre(i));
       redemarrerHorloge();
+      dtImage = 0;
       dessiner();
       canvas.style.visibility = "visible";
       if (!gele) raf = requestAnimationFrame(image);
@@ -486,6 +511,7 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
       if (!troupe) return;
       troupe.maj(dt);
       if (prise) tenue = rappels?.tenue?.(dt) ?? null;
+      dtImage = dt;
       dessiner();
     },
     troupe: () => troupe,
@@ -493,6 +519,8 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
       arreter();
       document.removeEventListener("visibilitychange", redemarrerHorloge);
       canvas.removeEventListener("webglcontextlost", surPerte);
+      for (const a of accessoires) a.dispose();
+      accessoires.length = 0;
       for (const t of tigres) { scene.remove(t.groupe); t.dispose(); }
       traine.geometry.dispose(); matTraine.dispose(); texTraine.dispose();
       batte.dispose();

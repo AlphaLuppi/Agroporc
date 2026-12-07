@@ -36,16 +36,17 @@
   width: calc(var(--l) * 0.36); margin-right: calc(var(--l) * 0.05);
 }
 .petitZone::after { inset: -14px -4px -4px; }
-.petit { width: 100%; animation: bond 260ms ease-in-out infinite alternate; }
+/* L'accessoire de saison d'un petit (.accPetit) bondit avec lui. */
+.petit, .accPetit { width: 100%; animation: bond 260ms ease-in-out infinite alternate; }
 .petitZone:nth-child(2) { width: calc(var(--l) * 0.31); }
-.petitZone:nth-child(2) .petit { animation-delay: -90ms; }
+.petitZone:nth-child(2) :is(.petit, .accPetit) { animation-delay: -90ms; }
 .petitZone:nth-child(3) { width: calc(var(--l) * 0.39); margin-right: calc(var(--l) * 0.09); }
-.petitZone:nth-child(3) .petit { animation-delay: -170ms; }
+.petitZone:nth-child(3) :is(.petit, .accPetit) { animation-delay: -170ms; }
 .petitZone:nth-child(4) { width: calc(var(--l) * 0.33); }
-.petitZone:nth-child(4) .petit { animation-delay: -40ms; }
+.petitZone:nth-child(4) :is(.petit, .accPetit) { animation-delay: -40ms; }
 @keyframes bond { to { translate: 0 -4px; } }
 /* Arrêté (regard, tape, ronron, sursaut) : les petits aussi se figent. */
-.fige .petit { animation-play-state: paused; }
+.fige :is(.petit, .accPetit) { animation-play-state: paused; }
 
 /* Éclair : tigre penché en avant, traînée de vitesse derrière lui. */
 .eclair .mere img { transform: skewX(-10deg); filter: drop-shadow(-14px 0 6px rgba(255, 140, 0, 0.45)); }

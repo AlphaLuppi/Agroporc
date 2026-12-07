@@ -488,14 +488,41 @@ html.pdj-fond-chat body::before { display: none; }
 .pdj-page { animation: pdj-fade-in 200ms var(--ease-out-expo) backwards; }
 .pdj-page-pied { animation: pdj-fade-in 260ms var(--ease-out-expo) 80ms backwards; }
 
-/* Logo : petite bascule au survol. */
-.pdj-logo img { transition: rotate var(--dur-base) var(--ease-spring), scale var(--dur-base) var(--ease-spring); }
-.pdj-logo span { transition: letter-spacing var(--dur-base) var(--ease-out-expo); }
+/* Logo : petite bascule au survol. Elle s'applique à la tête (image + accessoire de saison),
+   pour que le chapeau bascule avec le smiley ; le nom (dernier span) s'espace. */
+.pdj-logo .pdj-logo-tete { transition: rotate var(--dur-base) var(--ease-spring), scale var(--dur-base) var(--ease-spring); }
+.pdj-logo > span:last-child { transition: letter-spacing var(--dur-base) var(--ease-out-expo); }
 @media (hover: hover) and (pointer: fine) {
-  .pdj-logo:hover img { rotate: -8deg; scale: 1.06; }
-  .pdj-logo:hover span { letter-spacing: 0.045em; }
+  .pdj-logo:hover .pdj-logo-tete { rotate: -8deg; scale: 1.06; }
+  .pdj-logo:hover > span:last-child { letter-spacing: 0.045em; }
 }
-.pdj-logo:active img { scale: .94; transition-duration: 90ms; }
+.pdj-logo:active .pdj-logo-tete { scale: .94; transition-duration: 90ms; }
+
+/* ── Saisons festives (lib/saisons/) ──────────────
+   Accessoires 2D posés sur une mascotte (logo, sprite du tigre) : chacun se place par
+   --acc-x / --acc-y (point d'appui sur le crâne, % de l'hôte), --acc-l (largeur), --acc-r.
+   L'affichage par saison vient de la règle générée par cssSaisons() (dans le <head>). */
+.pdj-accessoires { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.pdj-accessoire {
+  position: absolute; left: var(--acc-x); top: var(--acc-y); width: var(--acc-l); height: auto;
+  aspect-ratio: 100 / 80; overflow: visible;
+  transform: translate(-50%, -90%) rotate(var(--acc-r)); transform-origin: 50% 90%;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+  /* Balancement léger (propriété `rotate`, indépendante du transform de placement). */
+  animation: pdj-accessoire-balance 4.6s var(--ease-in-out) infinite alternate;
+}
+@keyframes pdj-accessoire-balance { from { rotate: -3deg; } to { rotate: 3deg; } }
+/* Sélecteur de saison (développement seulement, app/components/saisons/SelecteurSaison.tsx). */
+.pdj-dev-saison { position: fixed; right: 8px; top: 64px; z-index: 60; display: flex; gap: 4px; font-size: 12px; }
+.pdj-dev-saison :is(button, select) {
+  min-height: 28px; padding: 2px 8px; border: 1px dashed var(--border-control); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--text-secondary); font: inherit; cursor: pointer;
+}
+.pdj-dev-saison[data-ouvert] button { color: var(--text); border-style: solid; }
+/* Mouvement réduit : l'accessoire reste, immobile. */
+@media (prefers-reduced-motion: reduce) {
+  .pdj-accessoire { animation: none !important; }
+}
 
 /* Liens : soulignement qui se dessine (ClientScripts pose `.active` + couleur/fond inline). */
 [data-nav-links] a,

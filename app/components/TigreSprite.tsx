@@ -9,6 +9,7 @@ import {
 } from "@/lib/tigre-reactions";
 import { useCalendrierTigre } from "./useCalendrierTigre";
 import styles from "./TigreSprite.module.css";
+import { AccessoiresSaison } from "@/lib/saisons/accessoires-svg";
 
 /** Sprite animé (course) et images fixes extraites du même webp pour les poses d'arrêt. */
 const GIF = "/textures/tigre-court.webp";
@@ -17,6 +18,17 @@ const TAPE = "/textures/tigre-tape.webp";
 
 interface Course { id: number; evenement: Evenement; petits: number }
 type Pose = "course" | "arret" | "tape";
+
+/**
+ * Accessoire de saison sur le sprite (lib/saisons/accessoires-svg.tsx) : haut du crâne mesuré
+ * dans chaque image du webp (467 × 257 px). En course, la tête monte et descend de ±12 px autour
+ * de 32 % : l'accessoire reste à la position moyenne (le webp animé n'expose pas son image courante).
+ */
+const PLACE_ACCESSOIRE: Record<Pose, { x: string; y: string; largeur: string; rotation: string }> = {
+  course: { x: "86%", y: "33%", largeur: "24%", rotation: "10deg" },
+  arret: { x: "86%", y: "35%", largeur: "24%", rotation: "6deg" },
+  tape: { x: "86%", y: "31%", largeur: "24%", rotation: "6deg" },
+};
 interface Bulle { id: number; texte: string }
 /** Ce que le calendrier de passages exige de l'effet de course : le clic le déclenche. */
 interface Commandes { reagir: () => void }
@@ -312,10 +324,12 @@ export function TigreSprite() {
         {Array.from({ length: petits }, (_, i) => (
           <span key={i} className={styles.petitZone} onPointerDown={toucher}>
             <img src={pose === "course" ? GIF : ARRET} alt="" className={styles.petit} />
+            <AccessoiresSaison place={PLACE_ACCESSOIRE[pose === "course" ? "course" : "arret"]} className={styles.accPetit} />
           </span>
         ))}
         <div ref={mereRef} className={styles.mere} onPointerDown={toucher}>
           <img src={pose === "course" ? GIF : pose === "tape" ? TAPE : ARRET} alt="" />
+          <AccessoiresSaison place={PLACE_ACCESSOIRE[pose]} />
           {bulle && <span key={bulle.id} ref={bulleRef} className={styles.bulle}>{bulle.texte}</span>}
           {particules.length > 0 && (
             <span className={styles.ancre}>
