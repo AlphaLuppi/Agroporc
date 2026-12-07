@@ -719,3 +719,40 @@ textarea::placeholder {
   color: var(--text-muted);
   opacity: 1;
 }
+
+/* ── Saisons (app/components/SaisonAmbiance.tsx) ──────────────────────────────
+   Ambiance festive superposée à TOUS les thèmes. SaisonAmbiance pose
+   `data-saison` sur <html> ; ici, le symbole de saison (décor) se pose sur le
+   logo. Les particules et l'accessoire du tigre vivent dans leurs composants.
+   Un symbole par saison : flocon, fleur, soleil, feuille, lune. */
+html[data-saison="noel"] { --saison-symbole: "❄"; }
+html[data-saison="printemps"] { --saison-symbole: "✿"; }
+html[data-saison="ete"] { --saison-symbole: "☀"; }
+html[data-saison="automne"] { --saison-symbole: "🍂"; }
+html[data-saison="halloween"] { --saison-symbole: "🌙"; }
+
+/* Pastille de saison accrochée au coin du logo, posée par-dessus sans gêner le clic.
+   `::after` n'apparaît que lorsque <html> porte data-saison (donc --saison-symbole défini). */
+html[data-saison] .pdj-logo { position: relative; }
+html[data-saison] .pdj-logo::after {
+  content: var(--saison-symbole, "");
+  position: absolute;
+  top: -8px;
+  left: 20px;
+  font-size: 15px;
+  line-height: 1;
+  pointer-events: none;
+  transform: rotate(-14deg);
+  transform-origin: center bottom;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5));
+  /* Léger balancement, neutralisé par la règle globale prefers-reduced-motion plus haut. */
+  animation: pdj-saison-pastille 3.2s var(--ease-in-out) infinite;
+}
+/* Sur fond clair (thème terrasse), un halo pâle garde le symbole lisible. */
+html[data-theme="terrasse"][data-saison] .pdj-logo::after {
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.9)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+}
+@keyframes pdj-saison-pastille {
+  0%, 100% { transform: rotate(-14deg) translateY(0); }
+  50% { transform: rotate(-8deg) translateY(-1.5px); }
+}

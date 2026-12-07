@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import "./globals.css";
 import { ClientScripts } from "./components/ClientScripts";
+import { SaisonAmbiance } from "./components/SaisonAmbiance";
 import { MyrtilleEasterEgg } from "./components/MyrtilleEasterEgg";
 import { MacronEasterEgg } from "./components/MacronEasterEgg";
 import { FondChatEasterEgg } from "./components/FondChatEasterEgg";
@@ -505,6 +506,7 @@ export default function RootLayout({
           </a>
         </div>
         <ClientScripts />
+        <SaisonAmbiance />
         <MyrtilleEasterEgg />
         <MacronEasterEgg />
         <FondChatEasterEgg />

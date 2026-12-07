@@ -7,8 +7,65 @@ import {
   passageAutorise, texteBulle, tirerReaction, VITESSE_CONTENT, VITESSE_VEXE,
   type CleTexte, type GenreParticule, type Particule, type Reaction,
 } from "@/lib/tigre-reactions";
+import type { SaisonId } from "@/lib/saisons";
 import { useCalendrierTigre } from "./useCalendrierTigre";
 import styles from "./TigreSprite.module.css";
+
+/**
+ * Accessoire de saison dessiné en SVG, posé sur la tête du sprite (repli sans WebGL du thème Tigre).
+ * Même rôle que l'accessoire 3D (lib/tigre3d/accessoire-saison.ts), en 2D. Dessiné « base en bas »
+ * du viewBox pour s'asseoir sur le crâne.
+ */
+function SvgAccessoire({ saison }: { saison: SaisonId }) {
+  switch (saison) {
+    case "noel":
+      return (
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <polygon points="18,84 82,84 38,14" fill="#b3261e" />
+          <circle cx="38" cy="14" r="10" fill="#ededed" />
+          <rect x="12" y="78" width="76" height="16" rx="8" fill="#ededed" />
+        </svg>
+      );
+    case "printemps":
+      return (
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <path d="M10,86 Q50,70 90,86" fill="none" stroke="#3f7d2e" strokeWidth="9" strokeLinecap="round" />
+          {[[18, 78], [34, 70], [50, 66], [66, 70], [82, 78]].map(([cx, cy], i) => (
+            <g key={i}>
+              <circle cx={cx} cy={cy} r="9" fill="#d85f94" />
+              <circle cx={cx} cy={cy} r="3.4" fill="#e8c23a" />
+            </g>
+          ))}
+        </svg>
+      );
+    case "ete":
+      return (
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <ellipse cx="50" cy="82" rx="47" ry="12" fill="#c79a2e" />
+          <path d="M24,82 Q50,40 76,82 Z" fill="#c79a2e" />
+          <rect x="26" y="72" width="48" height="9" rx="4" fill="#8a3b1b" />
+        </svg>
+      );
+    case "automne":
+      return (
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <g transform="rotate(-18 50 60)">
+            <path d="M50,92 C22,72 24,34 50,16 C76,34 78,72 50,92 Z" fill="#d49a1a" />
+            <path d="M50,20 L50,90" stroke="#7a5417" strokeWidth="2.5" />
+            <path d="M50,92 L50,98" stroke="#6e4a22" strokeWidth="4" strokeLinecap="round" />
+          </g>
+        </svg>
+      );
+    case "halloween":
+      return (
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <ellipse cx="50" cy="86" rx="47" ry="10" fill="#241a30" />
+          <path d="M28,88 L72,88 Q60,40 44,8 Q40,50 28,88 Z" fill="#241a30" />
+          <rect x="29" y="78" width="44" height="9" rx="3" fill="#7a3fae" />
+        </svg>
+      );
+  }
+}
 
 /** Sprite animé (course) et images fixes extraites du même webp pour les poses d'arrêt. */
 const GIF = "/textures/tigre-court.webp";
@@ -38,6 +95,7 @@ export function TigreSprite() {
   const [bulle, setBulle] = useState<Bulle | null>(null);
   const [particules, setParticules] = useState<Particule[]>([]);
   const [fuite, setFuite] = useState(false);
+  const [saison, setSaison] = useState<SaisonId | null>(null);
   const troupeRef = useRef<HTMLDivElement>(null);
   const groupeRef = useRef<HTMLDivElement>(null);
   const mereRef = useRef<HTMLDivElement>(null);
@@ -55,6 +113,13 @@ export function TigreSprite() {
   useEffect(() => {
     // Images fixes préchargées : l'arrêt ne doit pas clignoter au changement de sprite.
     for (const src of [ARRET, TAPE]) new Image().src = src;
+  }, []);
+  // Saison en cours (accessoire de tête), lue sur <html data-saison> et suivie en direct.
+  useEffect(() => {
+    const lire = () => setSaison((document.documentElement.dataset.saison as SaisonId | undefined) ?? null);
+    lire();
+    window.addEventListener("pdj:saison", lire);
+    return () => window.removeEventListener("pdj:saison", lire);
   }, []);
   useCalendrierTigre(true, {
     libre: () => passageAutorise(passageEnCoursRef.current, reactionRef.current),
@@ -312,10 +377,12 @@ export function TigreSprite() {
         {Array.from({ length: petits }, (_, i) => (
           <span key={i} className={styles.petitZone} onPointerDown={toucher}>
             <img src={pose === "course" ? GIF : ARRET} alt="" className={styles.petit} />
+            {saison && <span className={styles.accessoire}><SvgAccessoire saison={saison} /></span>}
           </span>
         ))}
         <div ref={mereRef} className={styles.mere} onPointerDown={toucher}>
           <img src={pose === "course" ? GIF : pose === "tape" ? TAPE : ARRET} alt="" />
+          {saison && <span className={styles.accessoire}><SvgAccessoire saison={saison} /></span>}
           {bulle && <span key={bulle.id} ref={bulleRef} className={styles.bulle}>{bulle.texte}</span>}
           {particules.length > 0 && (
             <span className={styles.ancre}>

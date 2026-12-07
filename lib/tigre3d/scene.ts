@@ -15,6 +15,8 @@ import type { EvenementTigre } from "./animateur";
 import { PETITS_MAX, petitsPourEvenement, type Evenement } from "../tigre-courant";
 import { poidsMainHumaine } from "./gestes/serre-main";
 import { creerBatte } from "./batte-maillage";
+import { creerAccessoireSaison } from "./accessoire-saison";
+import type { SaisonId } from "../saisons";
 import { textureCorde } from "../tigre-lasso-rendu";
 
 /** Hauteur de la fenêtre de vue en mètres de tigre : fixe l'échelle (px par mètre = hauteur du canvas / VUE_M). */
@@ -115,6 +117,8 @@ export interface Scene3D {
   geler(gele: boolean): void;
   avancer(dt: number): void;
   troupe(): Troupe | null;
+  /** Accessoire de saison porté par les tigres (bonnet de Noël…) ; null = aucun. */
+  saison(s: SaisonId | null): void;
   dispose(): void;
 }
 
@@ -198,6 +202,9 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
   const tigres: Tigre[] = [];
   // Batte du geste « batte », rattachée à la main droite de la mère (lib/tigre3d/batte-maillage.ts).
   const batte = creerBatte();
+  // Accessoire de saison (bonnet de Noël…), rattaché à la tête de CHAQUE tigre (lib/tigre3d/accessoire-saison.ts).
+  const accessoire = creerAccessoireSaison();
+  let saisonCourante: SaisonId | null = null;
   let modele: ModeleTigre | null = null;
   let chargement: Promise<void> | null = null;
   const tigre = (i: number): Tigre => {
@@ -306,6 +313,8 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
       // Main humaine : la mère seulement, pendant la poignée de main de « serre-main ».
       const r = m.anim.reaction;
       t.mainHumaine(i === 0 && r?.nom === "serre-main" && r.tGeste != null ? poidsMainHumaine(m.anim.t - r.tGeste) : 0);
+      // Accessoire de saison sur la tête (après la pose : les os sont placés).
+      accessoire.maj(t, saisonCourante);
     });
     const m0 = troupe.mere;
     const eclair = m0.anim.mode === "eclair" && m0.anim.reaction === null && m0.anim.facteurVitesse > 0.5;
@@ -489,6 +498,7 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
       dessiner();
     },
     troupe: () => troupe,
+    saison(s) { saisonCourante = s; },
     dispose() {
       arreter();
       document.removeEventListener("visibilitychange", redemarrerHorloge);
@@ -496,6 +506,7 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
       for (const t of tigres) { scene.remove(t.groupe); t.dispose(); }
       traine.geometry.dispose(); matTraine.dispose(); texTraine.dispose();
       batte.dispose();
+      accessoire.dispose();
       geoCollier?.dispose(); matCollier.dispose(); texCollier.dispose();
       tigres.length = 0;
       libererModele();
