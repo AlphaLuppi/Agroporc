@@ -7,6 +7,7 @@ import type { EvenementTigre } from "@/lib/tigre3d/animateur";
 import type { InfosImage, ParamsPassage, Scene3D } from "@/lib/tigre3d/scene";
 import type { Embuscade } from "@/lib/tigre3d/embuscade";
 import { canalRencontre } from "@/lib/rencontre";
+import type { SaisonId } from "@/lib/saisons";
 import { useCalendrierTigre } from "./useCalendrierTigre";
 import { useLassoTigre } from "./LassoTigre";
 import { enregistrerCible, type LienLasso } from "@/lib/lasso-cibles";
@@ -54,6 +55,8 @@ export function Tigre3D({ surEchec }: { surEchec: () => void }) {
   const numeroPassageRef = useRef(0);
   /** Rencontre forcée (crochet de développement) : appliquée au prochain passage. */
   const forceRef = useRef<{ x: number; face: 1 | -1; surArme?: () => void } | null>(null);
+  /** Saison en cours (accessoire de tête du tigre) ; lue sur <html data-saison>, suivie par l'événement. */
+  const saisonRef = useRef<SaisonId | null>(null);
   const [nZones, setNZones] = useState(0);
   const [bulle, setBulle] = useState<Bulle | null>(null);
   const [particules, setParticules] = useState<ParticulePosee[]>([]);
@@ -118,6 +121,7 @@ export function Tigre3D({ surEchec }: { surEchec: () => void }) {
         creerEmbuscadeRef.current = creerEmbuscade;
         try {
           sceneRef.current = creerScene(canvas, { surPerte: () => echecRef.current() });
+          sceneRef.current.saison(saisonRef.current);
         } catch {
           echecRef.current();
         }
@@ -129,6 +133,16 @@ export function Tigre3D({ surEchec }: { surEchec: () => void }) {
       sceneRef.current?.dispose();
       sceneRef.current = null;
     };
+  }, []);
+
+  // Saison en cours : lue sur <html data-saison> (posé par SaisonAmbiance) et suivie en direct.
+  // La scène porte l'accessoire sur la tête de chaque tigre à chaque image.
+  useEffect(() => {
+    const lire = () => (document.documentElement.dataset.saison as SaisonId | undefined) ?? null;
+    const maj = () => { saisonRef.current = lire(); sceneRef.current?.saison(saisonRef.current); };
+    maj();
+    window.addEventListener("pdj:saison", maj);
+    return () => window.removeEventListener("pdj:saison", maj);
   }, []);
 
   /** Un événement de l'animateur : bulle, particules ; la fin du passage nettoie tout. */

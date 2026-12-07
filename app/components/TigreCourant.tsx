@@ -32,8 +32,11 @@ export function TigreCourant() {
   }, []);
 
   // Pas de WebGL : sprite d'emblée (testé à l'activation seulement, jamais dans les autres thèmes).
+  // En développement, localStorage pdj-tigre-sprite=1 force le repli sprite (vérif de l'accessoire).
   useEffect(() => {
-    if (actif && !webglDisponible()) setRendu("sprite");
+    if (!actif) return;
+    const forceSprite = process.env.NODE_ENV !== "production" && localStorage.getItem("pdj-tigre-sprite") === "1";
+    if (!webglDisponible() || forceSprite) setRendu("sprite");
   }, [actif]);
 
   if (!actif) return null;

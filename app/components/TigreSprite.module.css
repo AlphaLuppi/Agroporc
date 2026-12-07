@@ -16,6 +16,22 @@
 .mere { position: relative; width: var(--l); }
 .mere img { width: 100%; }
 
+/* Accessoire de saison (bonnet de Noël…) posé sur la tête du sprite. Le sprite regarde à droite,
+   la tête est en haut à droite de l'image ; l'accessoire est dans la troupe retournée (scaleX),
+   il suit donc le sens de course. Purement décoratif (ne capte rien). */
+.accessoire {
+  position: absolute;
+  left: 82%;
+  bottom: 52%;
+  width: 40%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+.accessoire svg { display: block; width: 100%; height: auto; }
+.petitZone .accessoire { left: 80%; bottom: 50%; width: 46%; }
+
 /* Cliquable : curseur main, pas de surbrillance tactile, et sur la mère une zone
    de tir un peu plus large que le sprite (doigt sur mobile, tigre qui file). */
 .mere, .petitZone { pointer-events: auto; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }

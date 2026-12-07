@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import "./globals.css";
 import { ClientScripts } from "./components/ClientScripts";
+import { SaisonAmbiance } from "./components/SaisonAmbiance";
 import { MyrtilleEasterEgg } from "./components/MyrtilleEasterEgg";
 import { MacronEasterEgg } from "./components/MacronEasterEgg";
 import { FondChatEasterEgg } from "./components/FondChatEasterEgg";
@@ -508,6 +509,7 @@ export default function RootLayout({
         {/* après le pied de page (même z-index) : les pubs passent au-dessus de lui, sous le contenu */}
         <PubsLaterales />
         <ClientScripts />
+        <SaisonAmbiance />
         <MyrtilleEasterEgg />
         <MacronEasterEgg />
         <FondChatEasterEgg />
