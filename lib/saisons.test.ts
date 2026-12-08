@@ -15,8 +15,8 @@ function leJour(mois: number, jour: number): Date {
 
 describe("saisonPourDate — calendrier", () => {
   it("rend la saison dont la plage contient la date (bornes incluses)", () => {
-    expect(saisonPourDate(leJour(12, 18))).toBe("noel"); // premier jour
-    expect(saisonPourDate(leJour(12, 31))).toBe("noel"); // dernier jour
+    expect(saisonPourDate(leJour(12, 1))).toBe("noel"); // premier jour
+    expect(saisonPourDate(leJour(1, 10))).toBe("noel"); // dernier jour (la plage passe le 1er janvier)
     expect(saisonPourDate(leJour(12, 25))).toBe("noel");
     expect(saisonPourDate(leJour(3, 20))).toBe("printemps");
     expect(saisonPourDate(leJour(6, 21))).toBe("ete");
@@ -26,8 +26,8 @@ describe("saisonPourDate — calendrier", () => {
   });
 
   it("rend null hors de toute plage", () => {
-    expect(saisonPourDate(leJour(12, 7))).toBeNull(); // avant Noël (date du jour de l'ajout)
-    expect(saisonPourDate(leJour(1, 15))).toBeNull();
+    expect(saisonPourDate(leJour(11, 15))).toBeNull(); // après Halloween, avant Noël (12-01)
+    expect(saisonPourDate(leJour(1, 15))).toBeNull(); // après la fin de Noël (→01-10)
     expect(saisonPourDate(leJour(8, 1))).toBeNull();
     expect(saisonPourDate(leJour(10, 10))).toBeNull(); // entre automne (→10-04) et halloween (10-27→)
   });

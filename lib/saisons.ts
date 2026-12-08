@@ -28,7 +28,7 @@ export interface PlageSaison {
  * (ex. debut "12-26", fin "01-02") : la comparaison gère le passage d'année.
  */
 export const CALENDRIER: readonly PlageSaison[] = [
-  { id: "noel", debut: "12-18", fin: "12-31" },
+  { id: "noel", debut: "12-01", fin: "01-10" },
   { id: "printemps", debut: "03-20", fin: "03-31" },
   { id: "ete", debut: "06-21", fin: "07-04" },
   { id: "automne", debut: "09-22", fin: "10-04" },
