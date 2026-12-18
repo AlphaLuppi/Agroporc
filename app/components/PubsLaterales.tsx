@@ -4,16 +4,34 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import { ANNONCES } from "@/lib/agroparc3d/pubs";
 import { CHARACTERS } from "@/lib/characters";
 import { ecouterCode } from "@/lib/code-secret";
-import { CLE_PUBS, CODE_PUBS, delaiRotationMs, tirerPub, vuesPub, type PubSite } from "@/lib/pubs-site";
+import {
+  CLE_PUBS,
+  CODE_PUBS,
+  PUBS_PARTENAIRES,
+  PUBS_SITE,
+  delaiRotationMs,
+  partenaireDe,
+  poolPubs,
+  tirerCote,
+  vuesPub,
+  type Partenaire,
+  type PubSite,
+} from "@/lib/pubs-site";
 import { RESTAURANTS } from "@/lib/restaurants";
 import s from "./PubsLaterales.module.css";
 
 /**
- * Fausses pubs latérales, cachées par défaut : taper « pub » au clavier (hors champ de saisie) les affiche, le retaper les enlève, et le
- * choix est gardé dans ce navigateur (`localStorage` `pdj-pubs`). Une colonne de chaque côté du contenu, dans l'espace libre des écrans larges (rien en dessous de 1280 px de
- * large ou de 560 px de haut, ni à côté d'une vue qui déborde du conteneur tant que l'écran ne fait pas 1560 px). Pubs tirées au hasard
- * dans `lib/pubs-site.ts`, renouvelées toutes les 14 à 26 s, jamais le même restaurant ni la même mise en page des deux côtés. Un clic passe à la suivante.
- * Décoratif : `aria-hidden`, aucun élément focalisable. Rien n'est rendu côté serveur (tirage au montage).
+ * Pubs latérales : une colonne de chaque côté du contenu, dans l'espace libre des écrans larges. Rien en dessous de 1280 px de large ou
+ * de 560 px de haut, ni à côté d'une vue qui déborde du conteneur tant que l'écran ne fait pas 1560 px.
+ * - Par défaut, seules les pubs des sites partenaires tournent (`PUBS_PARTENAIRES`). Leur bouton est un vrai lien vers le site, ouvert
+ *   dans un nouvel onglet.
+ * - Taper « pub » au clavier (hors champ de saisie) ajoute au tirage les fausses pubs des restaurants, et le retaper les retire. Le choix
+ *   est gardé dans ce navigateur (`localStorage` `pdj-pubs`). À chaque bascule, les deux côtés changent aussitôt : pubs de restaurants
+ *   à l'ajout, pubs partenaires au retrait.
+ * Pubs tirées dans `lib/pubs-site.ts`, renouvelées toutes les 14 à 26 s, jamais le même annonceur ni la même mise en page des deux
+ * côtés. Un clic sur la carte, hors du bouton d'une pub partenaire, passe à la pub suivante. Une pub de restaurant est décorative
+ * (`aria-hidden`, rien de focalisable). Une pub partenaire expose son texte et son lien aux lecteurs d'écran. Rien n'est rendu côté
+ * serveur (tirage au montage).
  */
 
 const REQUETE = "(min-width: 1280px) and (min-height: 560px)";
@@ -29,23 +47,33 @@ interface Affichee {
 }
 
 type Cote = 0 | 1;
+type Paire = [Affichee | null, Affichee | null];
 
-function tirer(precedente: Affichee | null, autre: Affichee | null): Affichee {
-  const pub = tirerPub(Math.random, {
-    ids: precedente ? [precedente.pub.id] : [],
-    restos: [precedente?.pub.resto, autre?.pub.resto].filter((x): x is string => !!x),
-    gabarits: autre ? [autre.pub.gabarit] : [],
-  });
-  const visages = VISAGES.filter((v) => v !== autre?.visage && v !== precedente?.visage);
-  const visage = visages[Math.floor(Math.random() * visages.length)] ?? VISAGES[0];
-  return { pub, visage, n: (precedente?.n ?? 0) + 1 };
+function tirer(precedente: Affichee | null, autre: Affichee | null, catalogue: readonly PubSite[]): Affichee {
+  const pub = tirerCote(Math.random, precedente?.pub ?? null, autre?.pub ?? null, catalogue);
+  const n = (precedente?.n ?? 0) + 1;
+  const auteur = partenaireDe(pub)?.visage;
+  // La miniature d'un partenaire montre l'auteur du site. Les autres pubs tirent un visage absent de l'autre côté.
+  if (auteur && pub.gabarit === "miniature") return { pub, visage: auteur, n };
+  const visages = VISAGES.filter((v) => v !== autre?.visage && v !== precedente?.visage && v !== auteur);
+  return { pub, visage: visages[Math.floor(Math.random() * visages.length)] ?? VISAGES[0], n };
+}
+
+/** Tire à nouveau les deux côtés, dans `catalogue`. */
+function tirerPaire(p: Paire, catalogue: readonly PubSite[]): Paire {
+  const gauche = tirer(p[0], p[1], catalogue);
+  return [gauche, tirer(p[1], gauche, catalogue)];
 }
 
 export function PubsLaterales() {
   const [large, setLarge] = useState(false);
-  const [actif, setActif] = useState(false);
-  const [pubs, setPubs] = useState<[Affichee | null, Affichee | null]>([null, null]);
+  const [avecRestos, setAvecRestos] = useState(false);
+  const [pubs, setPubs] = useState<Paire>([null, null]);
   const minuteurs = useRef<[number, number]>([0, 0]);
+  // Pool lu par les minuteurs au moment du tirage, tenu à jour par un effet.
+  const pool = useRef(poolPubs(false));
+  // Valeur d'`avecRestos` au dernier tirage visible : sert à reconnaître une bascule du code.
+  const tireAvecRestos = useRef<boolean | null>(null);
 
   useEffect(() => {
     const mq = window.matchMedia(REQUETE);
@@ -57,12 +85,12 @@ export function PubsLaterales() {
 
   useEffect(() => {
     try {
-      setActif(localStorage.getItem(CLE_PUBS) === "1");
+      setAvecRestos(localStorage.getItem(CLE_PUBS) === "1");
     } catch {
-      // stockage indisponible : les pubs restent cachées jusqu'au code
+      // stockage indisponible : les pubs des restaurants restent hors du tirage jusqu'au code
     }
     return ecouterCode(CODE_PUBS, () =>
-      setActif((a) => {
+      setAvecRestos((a) => {
         try {
           if (a) localStorage.removeItem(CLE_PUBS);
           else localStorage.setItem(CLE_PUBS, "1");
@@ -74,12 +102,14 @@ export function PubsLaterales() {
     );
   }, []);
 
-  const visible = large && actif;
+  useEffect(() => {
+    pool.current = poolPubs(avecRestos);
+  }, [avecRestos]);
 
   const suivante = useCallback((cote: Cote) => {
     setPubs((p) => {
-      const q: [Affichee | null, Affichee | null] = [p[0], p[1]];
-      q[cote] = tirer(p[cote], p[cote === 0 ? 1 : 0]);
+      const q: Paire = [p[0], p[1]];
+      q[cote] = tirer(p[cote], p[cote === 0 ? 1 : 0], pool.current);
       return q;
     });
   }, []);
@@ -94,10 +124,14 @@ export function PubsLaterales() {
   }, [suivante]);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!large) return;
+    // Le code a basculé depuis le dernier tirage : les deux côtés changent aussitôt, avec les pubs des restaurants quand elles
+    // entrent au tirage, avec celles des partenaires quand les restaurants en sortent.
+    const bascule = tireAvecRestos.current !== null && tireAvecRestos.current !== avecRestos;
+    tireAvecRestos.current = avecRestos;
     setPubs((p) => {
-      const g = p[0] ?? tirer(null, null);
-      return [g, p[1] ?? tirer(null, g)];
+      if (bascule) return tirerPaire(p, avecRestos ? PUBS_SITE : PUBS_PARTENAIRES);
+      return p[0] && p[1] ? p : tirerPaire(p, poolPubs(avecRestos));
     });
     armer(0);
     armer(1);
@@ -106,19 +140,27 @@ export function PubsLaterales() {
       window.clearTimeout(m[0]);
       window.clearTimeout(m[1]);
     };
-  }, [visible, armer]);
+  }, [large, avecRestos, armer]);
 
-  if (!visible) return null;
+  if (!large) return null;
   return (
     <>
       {([0, 1] as const).map((cote) => {
         const a = pubs[cote];
         if (!a) return null;
+        const partenaire = partenaireDe(a.pub);
         return (
-          <aside key={cote} className={`${s.cote} ${cote === 0 ? s.gauche : s.droite}`} aria-hidden="true" data-pub-laterale={a.pub.id}>
+          <aside
+            key={cote}
+            className={`${s.cote} ${cote === 0 ? s.gauche : s.droite}`}
+            aria-hidden={partenaire ? undefined : true}
+            aria-label={partenaire ? "Publicité" : undefined}
+            data-pub-laterale={a.pub.id}
+          >
             <Pub
               key={a.n}
               a={a}
+              partenaire={partenaire}
               onClick={() => {
                 suivante(cote);
                 armer(cote);
@@ -131,7 +173,7 @@ export function PubsLaterales() {
   );
 }
 
-function Picto({ slug, className }: { slug: string; className?: string }) {
+function Picto({ svg, className }: { svg: string; className?: string }) {
   return (
     <svg
       className={className}
@@ -141,8 +183,9 @@ function Picto({ slug, className }: { slug: string; className?: string }) {
       strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
-      // Chaînes constantes internes (lib/resto-pictos.ts), jamais de contenu utilisateur.
-      dangerouslySetInnerHTML={{ __html: RESTO.get(slug)?.picto ?? "" }}
+      aria-hidden="true"
+      // Chaînes constantes internes (lib/resto-pictos.ts, lib/pubs-site.ts), jamais de contenu utilisateur.
+      dangerouslySetInnerHTML={{ __html: svg }}
     />
   );
 }
@@ -169,22 +212,56 @@ function Etoile() {
   );
 }
 
-function Pub({ a, onClick }: { a: Affichee; onClick: () => void }) {
+/** « ÉCOUTER LA SUITE » devient « Écouter la suite » : un lecteur d'écran épelle parfois un mot en capitales. */
+function enPhrase(texte: string): string {
+  return texte.charAt(0) + texte.slice(1).toLowerCase();
+}
+
+function Pub({ a, partenaire, onClick }: { a: Affichee; partenaire: Partenaire | undefined; onClick: () => void }) {
   const { pub, visage } = a;
-  const nom = RESTO.get(pub.resto)?.nom ?? "";
+  const resto = RESTO.get(pub.annonceur);
+  // Une pub partenaire affiche le domaine du site là où une pub de restaurant affiche le nom du restaurant.
+  const nom = partenaire?.domaine ?? resto?.nom ?? "";
+  const picto = partenaire?.picto ?? resto?.picto ?? "";
   const mot = Math.max(...pub.accroche.split(/[\s-]+/).map((m) => m.length));
-  const style = { "--c": COULEUR.get(pub.resto) ?? "#f5b301", "--mot": mot } as CSSProperties;
+  // Flèche du bouton : sortie vers un autre site pour un partenaire, simple décor pour un restaurant.
+  const bouton = `${pub.cta} ${partenaire ? "↗" : "▸"}`;
+  const style = {
+    "--c": partenaire?.couleur ?? COULEUR.get(pub.annonceur) ?? "#f5b301",
+    "--mot": mot,
+    "--cta": bouton.length,
+  } as CSSProperties;
   const visageImg = <img className={s.visage} src={visage} alt="" loading="lazy" draggable={false} />;
+  const cta = partenaire ? (
+    <a
+      className={s.cta}
+      href={partenaire.url}
+      target="_blank"
+      rel="noopener"
+      aria-label={`${enPhrase(pub.cta)} : ${partenaire.nom}, ${partenaire.domaine} (nouvel onglet)`}
+      // Le bouton ouvre le site. Il ne fait pas passer à la pub suivante.
+      onClick={(e) => e.stopPropagation()}
+    >
+      {bouton}
+    </a>
+  ) : (
+    <span className={s.cta}>{bouton}</span>
+  );
   return (
-    <div className={`${s.pub} ${s[pub.gabarit]}`} style={style} onClick={onClick} title="Fausse pub. Vraie faim.">
+    <div
+      className={`${s.pub} ${s[pub.gabarit]}`}
+      style={style}
+      onClick={onClick}
+      title={partenaire ? "Vraie pub. Vrai site." : "Fausse pub. Vraie faim."}
+    >
       <div className={s.interieur}>
-        <span className={s.tag}>PUB</span>
+        <span className={s.tag} aria-hidden="true">PUB</span>
 
         {pub.gabarit === "miniature" && (
           <>
-            <div className={s.vignette}>
+            <div className={s.vignette} aria-hidden="true">
               <span className={s.rayons} />
-              <Picto slug={pub.resto} className={s.pictoGeant} />
+              <Picto svg={picto} className={s.pictoGeant} />
               <span className={s.cercle} />
               <Fleche />
               {visageImg}
@@ -194,8 +271,8 @@ function Pub({ a, onClick }: { a: Affichee; onClick: () => void }) {
             <p className={s.accroche}>{pub.accroche}</p>
             <p className={s.sous}>{pub.sous}</p>
             <p className={s.chaine}>
-              <Picto slug={pub.resto} className={s.pictoMini} />
-              <span>{nom} · {vuesPub(pub.id)}</span>
+              <Picto svg={picto} className={s.pictoMini} />
+              <span>{partenaire ? nom : `${nom} · ${vuesPub(pub.id)}`}</span>
             </p>
           </>
         )}
@@ -203,9 +280,9 @@ function Pub({ a, onClick }: { a: Affichee; onClick: () => void }) {
         {pub.gabarit === "choc" && (
           <>
             <div className={s.bandeChoc}><span className={s.point} />{pub.badge}</div>
-            <Picto slug={pub.resto} className={s.filigrane} />
+            <Picto svg={picto} className={s.filigrane} />
             <p className={s.accroche}>{pub.accroche}</p>
-            <div className={s.defilant}>
+            <div className={s.defilant} aria-hidden="true">
               <span>{`${nom.toUpperCase()} ★ DERNIÈRE MINUTE ★ `.repeat(4)}</span>
             </div>
             <p className={s.sous}>{pub.sous}</p>
@@ -221,28 +298,28 @@ function Pub({ a, onClick }: { a: Affichee; onClick: () => void }) {
             </div>
             <p className={s.accroche}>{pub.accroche}</p>
             <p className={s.sous}>{pub.sous}</p>
-            <Picto slug={pub.resto} className={s.pictoPromo} />
+            <Picto svg={picto} className={s.pictoPromo} />
           </>
         )}
 
         {pub.gabarit === "temoin" && (
           <>
             <span className={s.badge}>{pub.badge}</span>
-            <div className={s.portrait}>
+            <div className={s.portrait} aria-hidden="true">
               {visageImg}
               <span className={s.verifie}>✓</span>
             </div>
-            <p className={s.etoiles}>★★★★★</p>
+            <p className={s.etoiles} aria-hidden="true">★★★★★</p>
             <p className={s.accroche}>{pub.accroche}</p>
             <p className={s.sous}>{pub.sous}</p>
             <p className={s.chaine}>
-              <Picto slug={pub.resto} className={s.pictoMini} />
+              <Picto svg={picto} className={s.pictoMini} />
               <span>{nom}</span>
             </p>
           </>
         )}
 
-        <span className={s.cta}>{pub.cta} ▸</span>
+        {cta}
         <span className={s.reflet} />
       </div>
     </div>
