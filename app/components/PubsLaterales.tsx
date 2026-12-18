@@ -7,8 +7,6 @@ import { ecouterCode } from "@/lib/code-secret";
 import {
   CLE_PUBS,
   CODE_PUBS,
-  PUBS_PARTENAIRES,
-  PUBS_SITE,
   delaiRotationMs,
   partenaireDe,
   poolPubs,
@@ -23,11 +21,10 @@ import s from "./PubsLaterales.module.css";
 /**
  * Pubs latérales : une colonne de chaque côté du contenu, dans l'espace libre des écrans larges. Rien en dessous de 1280 px de large ou
  * de 560 px de haut, ni à côté d'une vue qui déborde du conteneur tant que l'écran ne fait pas 1560 px.
- * - Par défaut, seules les pubs des sites partenaires tournent (`PUBS_PARTENAIRES`). Leur bouton est un vrai lien vers le site, ouvert
- *   dans un nouvel onglet.
- * - Taper « pub » au clavier (hors champ de saisie) ajoute au tirage les fausses pubs des restaurants, et le retaper les retire. Le choix
- *   est gardé dans ce navigateur (`localStorage` `pdj-pubs`). À chaque bascule, les deux côtés changent aussitôt : pubs de restaurants
- *   à l'ajout, pubs partenaires au retrait.
+ * - Cachées par défaut. Taper « pub » au clavier (hors champ de saisie) les affiche, le retaper les enlève. Le choix est gardé dans ce
+ *   navigateur (`localStorage` `pdj-pubs`).
+ * - Affichées, elles tirent dans toutes les pubs : sites partenaires (`PUBS_PARTENAIRES`, bouton = vrai lien vers le site, nouvel
+ *   onglet) et fausses pubs des restaurants (`PUBS_SITE`).
  * Pubs tirées dans `lib/pubs-site.ts`, renouvelées toutes les 14 à 26 s, jamais le même annonceur ni la même mise en page des deux
  * côtés. Un clic sur la carte, hors du bouton d'une pub partenaire, passe à la pub suivante. Une pub de restaurant est décorative
  * (`aria-hidden`, rien de focalisable). Une pub partenaire expose son texte et son lien aux lecteurs d'écran. Rien n'est rendu côté
@@ -38,6 +35,8 @@ const REQUETE = "(min-width: 1280px) and (min-height: 560px)";
 const VISAGES = CHARACTERS.filter((c) => c.image).map((c) => c.image as string);
 const RESTO = new Map(RESTAURANTS.map((r) => [r.slug, r]));
 const COULEUR = new Map(ANNONCES.map((a) => [a.cle, a.couleur]));
+/** Toutes les pubs : partenaires et restaurants. */
+const POOL = poolPubs(true);
 
 interface Affichee {
   pub: PubSite;
@@ -49,8 +48,8 @@ interface Affichee {
 type Cote = 0 | 1;
 type Paire = [Affichee | null, Affichee | null];
 
-function tirer(precedente: Affichee | null, autre: Affichee | null, catalogue: readonly PubSite[]): Affichee {
-  const pub = tirerCote(Math.random, precedente?.pub ?? null, autre?.pub ?? null, catalogue);
+function tirer(precedente: Affichee | null, autre: Affichee | null): Affichee {
+  const pub = tirerCote(Math.random, precedente?.pub ?? null, autre?.pub ?? null, POOL);
   const n = (precedente?.n ?? 0) + 1;
   const auteur = partenaireDe(pub)?.visage;
   // La miniature d'un partenaire montre l'auteur du site. Les autres pubs tirent un visage absent de l'autre côté.
@@ -59,21 +58,17 @@ function tirer(precedente: Affichee | null, autre: Affichee | null, catalogue: r
   return { pub, visage: visages[Math.floor(Math.random() * visages.length)] ?? VISAGES[0], n };
 }
 
-/** Tire à nouveau les deux côtés, dans `catalogue`. */
-function tirerPaire(p: Paire, catalogue: readonly PubSite[]): Paire {
-  const gauche = tirer(p[0], p[1], catalogue);
-  return [gauche, tirer(p[1], gauche, catalogue)];
+/** Tire à nouveau les deux côtés. */
+function tirerPaire(p: Paire): Paire {
+  const gauche = tirer(p[0], p[1]);
+  return [gauche, tirer(p[1], gauche)];
 }
 
 export function PubsLaterales() {
   const [large, setLarge] = useState(false);
-  const [avecRestos, setAvecRestos] = useState(false);
+  const [actives, setActives] = useState(false);
   const [pubs, setPubs] = useState<Paire>([null, null]);
   const minuteurs = useRef<[number, number]>([0, 0]);
-  // Pool lu par les minuteurs au moment du tirage, tenu à jour par un effet.
-  const pool = useRef(poolPubs(false));
-  // Valeur d'`avecRestos` au dernier tirage visible : sert à reconnaître une bascule du code.
-  const tireAvecRestos = useRef<boolean | null>(null);
 
   useEffect(() => {
     const mq = window.matchMedia(REQUETE);
@@ -85,12 +80,12 @@ export function PubsLaterales() {
 
   useEffect(() => {
     try {
-      setAvecRestos(localStorage.getItem(CLE_PUBS) === "1");
+      setActives(localStorage.getItem(CLE_PUBS) === "1");
     } catch {
-      // stockage indisponible : les pubs des restaurants restent hors du tirage jusqu'au code
+      // stockage indisponible : les pubs restent cachées jusqu'au code
     }
     return ecouterCode(CODE_PUBS, () =>
-      setAvecRestos((a) => {
+      setActives((a) => {
         try {
           if (a) localStorage.removeItem(CLE_PUBS);
           else localStorage.setItem(CLE_PUBS, "1");
@@ -102,14 +97,10 @@ export function PubsLaterales() {
     );
   }, []);
 
-  useEffect(() => {
-    pool.current = poolPubs(avecRestos);
-  }, [avecRestos]);
-
   const suivante = useCallback((cote: Cote) => {
     setPubs((p) => {
       const q: Paire = [p[0], p[1]];
-      q[cote] = tirer(p[cote], p[cote === 0 ? 1 : 0], pool.current);
+      q[cote] = tirer(p[cote], p[cote === 0 ? 1 : 0]);
       return q;
     });
   }, []);
@@ -124,15 +115,9 @@ export function PubsLaterales() {
   }, [suivante]);
 
   useEffect(() => {
-    if (!large) return;
-    // Le code a basculé depuis le dernier tirage : les deux côtés changent aussitôt, avec les pubs des restaurants quand elles
-    // entrent au tirage, avec celles des partenaires quand les restaurants en sortent.
-    const bascule = tireAvecRestos.current !== null && tireAvecRestos.current !== avecRestos;
-    tireAvecRestos.current = avecRestos;
-    setPubs((p) => {
-      if (bascule) return tirerPaire(p, avecRestos ? PUBS_SITE : PUBS_PARTENAIRES);
-      return p[0] && p[1] ? p : tirerPaire(p, poolPubs(avecRestos));
-    });
+    if (!large || !actives) return;
+    // Chaque affichage (code tapé, retour d'un écran large) tire deux pubs neuves.
+    setPubs((p) => tirerPaire(p));
     armer(0);
     armer(1);
     const m = minuteurs.current;
@@ -140,9 +125,9 @@ export function PubsLaterales() {
       window.clearTimeout(m[0]);
       window.clearTimeout(m[1]);
     };
-  }, [large, avecRestos, armer]);
+  }, [large, actives, armer]);
 
-  if (!large) return null;
+  if (!large || !actives) return null;
   return (
     <>
       {([0, 1] as const).map((cote) => {

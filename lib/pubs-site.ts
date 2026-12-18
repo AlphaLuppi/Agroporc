@@ -1,14 +1,15 @@
 /**
  * Pubs latérales du site (PUR, testé) : deux catalogues de variantes « putaclic » façon miniature YouTube, et leur tirage au hasard.
- * - `PUBS_PARTENAIRES` : les pubs de trois sites amis (`PARTENAIRES`). Elles sont toujours au tirage, et leur bouton est un vrai lien.
- * - `PUBS_SITE` : les fausses pubs des restaurants d'Agroparc. Le code secret « pub » les ajoute au tirage.
+ * - `PUBS_PARTENAIRES` : les pubs de trois sites amis (`PARTENAIRES`). Leur bouton est un vrai lien.
+ * - `PUBS_SITE` : les fausses pubs des restaurants d’Agroparc.
+ * Toutes les pubs latérales sont cachées par défaut : le code secret « pub » les affiche (partenaires et restaurants), le retaper les enlève.
  * Aucun `Math.random` ici : le générateur est un paramètre. Le rendu est dans `app/components/PubsLaterales.tsx`. Les panneaux 3D du
  * Palantir ont leur propre catalogue (`lib/agroparc3d/pubs.ts`).
  */
 
-/** Code secret à taper au clavier pour ajouter les pubs des restaurants au tirage, ou les en retirer (`lib/code-secret.ts`). */
+/** Code secret à taper au clavier pour afficher les pubs latérales, ou les enlever (`lib/code-secret.ts`). */
 export const CODE_PUBS = "pub";
-/** Clé `localStorage` : « 1 » quand les pubs des restaurants sont au tirage dans ce navigateur. */
+/** Clé `localStorage` : « 1 » quand les pubs latérales sont affichées dans ce navigateur. */
 export const CLE_PUBS = "pdj-pubs";
 
 /** Mise en page de la pub. */
@@ -167,7 +168,7 @@ export const PUBS_PARTENAIRES: readonly PubSite[] = construire(CATALOGUE_PARTENA
 const PUBS_TOUTES: readonly PubSite[] = [...PUBS_PARTENAIRES, ...PUBS_SITE];
 const PARTENAIRE = new Map(PARTENAIRES.map((p) => [p.cle, p]));
 
-/** Pubs au tirage : celles des partenaires, plus celles des restaurants quand le code « pub » est actif. */
+/** Pubs au tirage : celles des partenaires, plus celles des restaurants avec `avecRestos` (les pubs affichées par le code « pub » tirent dans toutes). */
 export function poolPubs(avecRestos: boolean): readonly PubSite[] {
   return avecRestos ? PUBS_TOUTES : PUBS_PARTENAIRES;
 }
