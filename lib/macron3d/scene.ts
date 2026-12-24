@@ -18,6 +18,9 @@ import { BULLE, CADRE_M, LACET_CAMERA, avancement, bulleVisible, gaucheCanvas, p
 import { COTES, deCote, type Cote, type Role } from "./os";
 import { textureCorde } from "../tigre-lasso-rendu";
 import { INTERVALLE_REPLIQUE_S, REPLIQUES_MACRON, tirerReplique } from "../repliques-lasso";
+import { creerBonnetNoel } from "./bonnet-noel";
+import type { BonnetNoel } from "../bonnet-noel";
+import type { SaisonId } from "../saisons";
 import { BULLE_KO, creerKO, type KO, type PhaseKO } from "./ko";
 
 /** Pas de temps maximal d'une image (s) : un onglet qui reprend la main ne téléporte pas le coureur. */
@@ -115,6 +118,8 @@ export interface SceneMacron {
   annulerKO(): void;
   /** Phase du coup de batte (crochet de développement). */
   phaseKO(): PhaseKO | null;
+  /** Saison en cours : bonnet de Noël en « noel », rien sinon (null : hors saison). */
+  saison(s: SaisonId | null): void;
   dispose(): void;
 }
 
@@ -203,6 +208,8 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
   const v = new THREE.Vector3();
   // Lasso : pivot (canvas), position imposée, collier, et bulle qui dure encore un peu après.
   let prise: { centre: Point } | null = null;
+  // Bonnet de Noël : créé à la première image d'une saison « noel ».
+  let noel = false, bonnet: BonnetNoel | null = null;
   /** Bras levé (lasso au poignet) : côté tourné vers nous, part du geste et sa cible (0..1). */
   let brasCote: Cote = "D", brasPoids = 0, brasCible = 0;
   let tenue: Tenue | null = null;
@@ -297,12 +304,23 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
       o.m.scale.set(0.24 * e, 0.36 * e, 1);
       o.mat.opacity = 0.9 * Math.pow(k, 1.5);
     });
+    let gauche = gaucheCanvas(plan, it.avance);
+    const osTete = modele.os[modele.sq.i.tete];
+    if (noel) {
+      bonnet ??= creerBonnetNoel(modele.sq);
+      // La scène suit le coureur : son abscisse à l'écran donne le vent de la course (et du lasso).
+      const x = prise && tenue ? tenue.x - prise.centre.x : gauche;
+      bonnet.maj(osTete, horloge, x / plan.pxm, prise && tenue ? tenue.angle : 0);
+    } else bonnet?.cacher(osTete);
     renderer.render(scene, camera);
     const sommet = poseur.monde.p[modele.sq.i.sommet];
     v.set(sommet.x, sommet.y + 0.12, sommet.z);
-    const tete = projeter(decale.localToWorld(v));
+    decale.localToWorld(v);
+    // La bulle passe au-dessus du bonnet.
+    const hautBonnet = bonnet?.sommet(osTete);
+    if (hautBonnet) v.y = Math.max(v.y, hautBonnet.y + 0.03);
+    const tete = projeter(v);
     let boite = boiteCoureur();
-    let gauche = gaucheCanvas(plan, it.avance);
     let teteVue = tete;
     if (prise && tenue) {
       // Attrapé : le canvas est déplacé et tourné autour du pivot ; repères ramenés au conteneur.
@@ -508,11 +526,15 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
     },
     annulerKO() { ko?.annuler(); },
     phaseKO: () => ko?.phase ?? null,
+    saison(s) { noel = s === "noel"; },
     dispose() {
       libere = true;
       arreter();
       document.removeEventListener("visibilitychange", redemarrerHorloge);
       canvas.removeEventListener("webglcontextlost", surPerte);
+      // Avant le modèle, gardé en cache : le bonnet ne doit pas y rester.
+      bonnet?.dispose();
+      bonnet = null;
       if (modele) { decale.remove(modele.scene); libererGPU(modele); }
       geoOmbre.dispose(); matOmbre.dispose(); texOmbre.dispose(); texOmbrePied.dispose();
       collier.geometry.dispose(); matCollier.dispose(); texCollier.dispose();

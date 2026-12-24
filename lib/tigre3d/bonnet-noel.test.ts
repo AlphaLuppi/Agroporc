@@ -4,11 +4,12 @@
  */
 import { describe, it, expect, beforeAll } from "vitest";
 import * as THREE from "three";
-import {
-  BORD, EPINE, TOUR, creerChaine, creerGeometrieBord, creerGeometrieCorps, creerGeometriePompon, hauteurCrane, matriceBonnet, pointTour,
-} from "./bonnet-noel";
+import { BORD, creerChaine, creerGeometrieBord, creerGeometrieCorps, creerGeometriePompon, pointTour } from "../bonnet-noel";
+import { BONNET_TIGRE, hauteurCrane, matriceBonnet } from "./bonnet-noel";
 import { squelette } from "./squelette";
 import { maillageGLB } from "./outils-maillage";
+
+const { epine: EPINE, tour: TOUR } = BONNET_TIGRE;
 
 /** Repère du modèle → scène, pour un tigre adulte. */
 const monde = (x = 0, lacet = 0) => new THREE.Matrix4().makeRotationY(lacet).scale(new THREE.Vector3(3.4, 3.4, 3.4)).setPosition(x, 0, 0);
@@ -39,7 +40,7 @@ describe("bonnet posé sur le crâne", () => {
 
   it("le bourrelet repose sur le pelage tout autour, sans flotter ni s'y noyer", () => {
     for (let k = 0; k < 48; k++) {
-      const c = pointTour((k / 48) * 2 * Math.PI);
+      const c = pointTour(BONNET_TIGRE, (k / 48) * 2 * Math.PI);
       // À hauteur des oreilles, leur base remonte dans la fourrure : le crâne y est masqué.
       if (Math.abs(c.x) > 0.062 && c.z > 0.235 && c.z < 0.335) continue;
       const peau = dessus(c.x, c.z);
@@ -50,7 +51,7 @@ describe("bonnet posé sur le crâne", () => {
   });
 
   it("reste au-dessus des yeux et derrière le front", () => {
-    const g = creerGeometrieBord();
+    const g = creerGeometrieBord(BONNET_TIGRE);
     g.computeBoundingBox();
     const b = g.boundingBox as THREE.Box3;
     expect(b.min.y).toBeGreaterThan(0.565); // les yeux sont vers y = 0,54
@@ -60,11 +61,30 @@ describe("bonnet posé sur le crâne", () => {
 
 describe("géométries", () => {
   it("sont finies et légères", () => {
-    for (const g of [creerGeometrieBord(), creerGeometrieCorps(), creerGeometriePompon()]) {
+    for (const g of [creerGeometrieBord(BONNET_TIGRE), creerGeometrieCorps(BONNET_TIGRE), creerGeometriePompon(BONNET_TIGRE)]) {
       expect(Array.from(g.getAttribute("position").array).every(Number.isFinite)).toBe(true);
       expect(Array.from(g.getAttribute("normal").array).every(Number.isFinite)).toBe(true);
       expect(g.getAttribute("position").count).toBeLessThan(15000);
     }
+  });
+});
+
+/** Part des triangles de la surface pleine (avant les mèches) tournés vers l'extérieur : à l'envers, la fourrure s'éclaire par en dessous. */
+function facesDehors(g: THREE.BufferGeometry, triangles: number) {
+  const pos = g.getAttribute("position") as THREE.BufferAttribute, nor = g.getAttribute("normal") as THREE.BufferAttribute;
+  const id = (g.index as THREE.BufferAttribute).array, t = new THREE.Triangle(), n = new THREE.Vector3(), m = new THREE.Vector3();
+  let dehors = 0;
+  for (let i = 0; i < triangles; i++) {
+    t.setFromAttributeAndIndices(pos, id[3 * i], id[3 * i + 1], id[3 * i + 2]);
+    if (t.getNormal(n).dot(m.fromBufferAttribute(nor, id[3 * i])) >= 0) dehors++;
+  }
+  return dehors / triangles;
+}
+
+describe("fourrure", () => {
+  it("a ses faces tournées vers l'extérieur", () => {
+    expect(facesDehors(creerGeometrieBord(BONNET_TIGRE), 72 * 12 * 2)).toBeGreaterThan(0.98);
+    expect(facesDehors(creerGeometriePompon(BONNET_TIGRE), 20 * 14 * 2)).toBeGreaterThan(0.9);
   });
 });
 
@@ -74,7 +94,7 @@ describe("pointe souple", () => {
 
   /** Court à `v` m/s pendant `duree` s ; la scène suit le tigre (origine = son abscisse). */
   function courir(v: number, duree: number, ips: number) {
-    const c = creerChaine();
+    const c = creerChaine(BONNET_TIGRE);
     for (let i = 0; i <= duree * ips; i++) c.maj(monde(), i / ips, (v * i) / ips);
     return c;
   }
@@ -94,7 +114,7 @@ describe("pointe souple", () => {
   });
 
   it("reste bornée, sans s'étirer, sous des secousses, un demi-tour et un déplacement d'un coup", () => {
-    const c = creerChaine();
+    const c = creerChaine(BONNET_TIGRE);
     for (let i = 0; i < 600; i++) {
       const t = i / 60;
       const m = monde(0, 3 * Math.sin(t * 5));

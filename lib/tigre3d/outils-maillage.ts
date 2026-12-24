@@ -1,13 +1,16 @@
-/** Outil de TEST (jamais importé par le site) : le maillage du GLB du tigre, décodé sans navigateur. */
+/** Outil de TEST (jamais importé par le site) : un maillage de GLB (le tigre par défaut), décodé sans navigateur. */
 import { readFileSync } from "node:fs";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { NOMS_OS, type Role } from "./os";
 import { nomThree } from "./extraction.mjs";
 
+/** Autre GLB que celui du tigre : fichier, matériau de la primitive voulue, reconnaissance de l'os de `versOs`. */
+export interface SourceGLB { chemin: string; materiau: string; os(nom: string): boolean }
+
 /** Lecture des attributs du maillage du GLB (meshopt + quantification dénormalisée), comme three ; `versOs` : maillage → os `role`. */
-export async function maillageGLB(role: Role = "mainD") {
+export async function maillageGLB(role: Role = "mainD", source?: SourceGLB) {
   await MeshoptDecoder.ready;
-  const b = readFileSync("public/tigre/tigre.glb");
+  const b = readFileSync(source?.chemin ?? "public/tigre/tigre.glb");
   const L = b.readUInt32LE(12);
   const j = JSON.parse(b.toString("utf8", 20, 20 + L));
   const off = 20 + L;
@@ -33,9 +36,12 @@ export async function maillageGLB(role: Role = "mainD") {
     }
     return out;
   };
-  const prim = j.meshes[0].primitives[0];
-  const skin = j.skins[0];
-  const osMain = skin.joints.findIndex((n: number) => nomThree(j.nodes[n].name) === NOMS_OS[role]);
+  const prim = source
+    ? j.meshes.flatMap((m: { primitives: { material: number }[] }) => m.primitives).find((q: { material: number }) => j.materials[q.material].name === source.materiau)
+    : j.meshes[0].primitives[0];
+  // Un maillage quantifié a ses propres matrices de liaison : la peau du nœud qui porte la primitive.
+  const skin = j.skins[j.nodes.find((n: { mesh?: number }) => n.mesh !== undefined && j.meshes[n.mesh].primitives.includes(prim)).skin];
+  const osMain = skin.joints.findIndex((n: number) => source ? source.os(nomThree(j.nodes[n].name)) : nomThree(j.nodes[n].name) === NOMS_OS[role]);
   const ibm = lire(skin.inverseBindMatrices);
   return {
     positions: lire(prim.attributes.POSITION),

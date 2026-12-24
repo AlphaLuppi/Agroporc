@@ -9,7 +9,7 @@
  * l'os. La taille et les décalages sont exprimés en « unités de tête » (longueur du museau), donc
  * tout s'adapte à la mère comme aux petits sans calcul d'échelle.
  *
- * Le bonnet de Noël a son propre module (lib/tigre3d/bonnet-noel.ts) : ajusté au crâne et souple.
+ * Le bonnet de Noël a son propre module (lib/bonnet-noel.ts, forme dans lib/tigre3d/bonnet-noel.ts) : ajusté au crâne et souple.
  *
  * Pour ajouter une saison : un cas dans `construire` ci-dessous. Rien d'autre.
  */
@@ -17,7 +17,8 @@ import * as THREE from "three";
 import type { SaisonId } from "../saisons";
 import type { Tigre } from "./modele";
 import { squelette } from "./squelette";
-import { creerBonnetNoel, type BonnetNoel } from "./bonnet-noel";
+import type { BonnetNoel } from "../bonnet-noel";
+import { creerBonnetNoel } from "./bonnet-noel";
 
 /** Taille du chapeau et décalages, en multiples de la longueur du museau (dist tête → bout du museau). */
 const TAILLE = 2.0;
@@ -170,6 +171,7 @@ export function creerAccessoireSaison(): AccessoireSaison {
   const sq = squelette();
   let modele: Modele | null = null;
   let bonnet: BonnetNoel | null = null;
+  const teteDe = (t: Tigre) => t.os[sq.i.tete];
   const parTigre = new Map<Tigre, THREE.Group>();
 
   const vTete = new THREE.Vector3();
@@ -209,10 +211,10 @@ export function creerAccessoireSaison(): AccessoireSaison {
       if (saison === "noel") {
         libererModele();
         bonnet ??= creerBonnetNoel();
-        bonnet.maj(t, temps, origine, angle);
+        bonnet.maj(teteDe(t), temps, origine, angle);
         return;
       }
-      bonnet?.cacher(t);
+      bonnet?.cacher(teteDe(t));
       // Hors saison : cacher l'accessoire éventuel et sortir.
       if (!saison) {
         const grp = parTigre.get(t);
@@ -251,7 +253,7 @@ export function creerAccessoireSaison(): AccessoireSaison {
       grp.matrix.multiplyMatrices(inv, monde);
       grp.matrixWorldNeedsUpdate = true;
     },
-    sommet: (t) => bonnet?.sommet(t) ?? null,
+    sommet: (t) => bonnet?.sommet(teteDe(t)) ?? null,
     dispose() {
       libererModele();
       bonnet?.dispose();
