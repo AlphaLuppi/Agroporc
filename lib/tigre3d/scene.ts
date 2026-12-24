@@ -23,10 +23,10 @@ import { textureCorde } from "../tigre-lasso-rendu";
 export const VUE_M = 3.86;
 /**
  * Marge au-dessus de la vue (m de tigre) : debout (serre-main), en l'air (saut, sursaut), les
- * oreilles dépassaient du haut du canvas. Le canvas est plus haut de cette marge, la caméra et
+ * oreilles (et le bonnet de Noël) dépassaient du haut du canvas. Le canvas est plus haut de cette marge, la caméra et
  * l'échelle ne changent pas (setViewOffset : on étend le cadre vers le haut seulement).
  */
-export const MARGE_HAUT_M = 0.85;
+export const MARGE_HAUT_M = 1.6;
 /** Un tigre adulte (museau → bout de la queue) mesure 3,75 m. */
 export const LONGUEUR_TIGRE_M = 3.75;
 /** Pas de temps maximal d'une image (s) : un onglet qui reprend la main ne fait pas sauter la course. */
@@ -277,6 +277,9 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
     const bout = monde(os(t, "bout_queue"));
     const poids = borne(1 - (Math.abs(bout.x - tete.x) - 60) / 60, 0, 1);
     haut = Math.min(haut, haut + (bout.y - 14 - haut) * poids);
+    // Bonnet de Noël : la bulle se pose au-dessus de lui, pas dessus.
+    const bonnet = accessoire.sommet(t);
+    if (bonnet) haut = Math.min(haut, projeter(bonnet).y - marge * 0.5);
     const oreilles = (monde(os(t, "oreille_pointeG")).x + monde(os(t, "oreille_pointeD")).x) / 2;
     return { x: (tete.x + oreilles) / 2, y: haut };
   }
@@ -314,7 +317,7 @@ export function creerScene(canvas: HTMLCanvasElement, opts: OptionsScene = {}): 
       const r = m.anim.reaction;
       t.mainHumaine(i === 0 && r?.nom === "serre-main" && r.tGeste != null ? poidsMainHumaine(m.anim.t - r.tGeste) : 0);
       // Accessoire de saison sur la tête (après la pose : les os sont placés).
-      accessoire.maj(t, saisonCourante);
+      accessoire.maj(t, saisonCourante, m.anim.t, centre / pxm, prise && tenue ? tenue.angle : 0);
     });
     const m0 = troupe.mere;
     const eclair = m0.anim.mode === "eclair" && m0.anim.reaction === null && m0.anim.facteurVitesse > 0.5;

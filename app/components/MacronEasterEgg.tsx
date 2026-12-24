@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ecouterCode } from "@/lib/code-secret";
 import { webglDisponible } from "@/lib/tigre3d/webgl";
 import type { InfosImage, SceneMacron } from "@/lib/macron3d/scene";
+import type { SaisonId } from "@/lib/saisons";
 import { BULLE, hauteurCoureurPx } from "@/lib/macron3d/passage";
 import { enregistrerCible, type LienLasso } from "@/lib/lasso-cibles";
 import { creerDeclencheur, jouerPassage } from "@/lib/macron3d/declencheur";
@@ -137,6 +138,9 @@ function Coureur({ id, options, sceneRef, fin }: {
     let scene: SceneMacron | null = null;
     let minuteur = 0, termine = false;
     let retirerCible = () => {};
+    // Saison en cours (bonnet de Noël) : lue sur <html data-saison>, posé par SaisonAmbiance.
+    const majSaison = () => scene?.saison((document.documentElement.dataset.saison as SaisonId | undefined) ?? null);
+    window.addEventListener("pdj:saison", majSaison);
     const redimensionner = () => {
       const t = scene?.redimensionner({ largeur: window.innerWidth, hauteur: window.innerHeight });
       if (t) conteneur.style.height = `${t.hauteur}px`;
@@ -147,6 +151,7 @@ function Coureur({ id, options, sceneRef, fin }: {
       creer: ({ creerScene }, perte) => {
         scene = creerScene(canvas, { surPerte: perte });
         sceneRef.current = scene;
+        majSaison();
         return scene;
       },
       lancer: (s) => {
@@ -225,6 +230,7 @@ function Coureur({ id, options, sceneRef, fin }: {
       lien?.perdu();
       window.clearTimeout(minuteur);
       window.removeEventListener("resize", redimensionner);
+      window.removeEventListener("pdj:saison", majSaison);
       document.removeEventListener("visibilitychange", cache);
       desabonner();
       canalRencontre.publier({ type: "etat", qui: "macron", etat: null });

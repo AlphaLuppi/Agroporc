@@ -1,6 +1,6 @@
 /**
  * Accessoire de saison porté par le tigre (thème Tigre) : un petit maillage construit dans le code
- * (bonnet de Noël, couronne de fleurs, chapeau de paille, feuille, chapeau de sorcière) rattaché à
+ * (couronne de fleurs, chapeau de paille, feuille, chapeau de sorcière) rattaché à
  * l'os de la TÊTE de chaque tigre — il suit donc toutes les animations (course, bond, demi-tour…),
  * comme la batte suit la patte (lib/tigre3d/batte-maillage.ts).
  *
@@ -9,12 +9,16 @@
  * l'os. La taille et les décalages sont exprimés en « unités de tête » (longueur du museau), donc
  * tout s'adapte à la mère comme aux petits sans calcul d'échelle.
  *
+ * Le bonnet de Noël a son propre module (lib/bonnet-noel.ts, forme dans lib/tigre3d/bonnet-noel.ts) : ajusté au crâne et souple.
+ *
  * Pour ajouter une saison : un cas dans `construire` ci-dessous. Rien d'autre.
  */
 import * as THREE from "three";
 import type { SaisonId } from "../saisons";
 import type { Tigre } from "./modele";
 import { squelette } from "./squelette";
+import type { BonnetNoel } from "../bonnet-noel";
+import { creerBonnetNoel } from "./bonnet-noel";
 
 /** Taille du chapeau et décalages, en multiples de la longueur du museau (dist tête → bout du museau). */
 const TAILLE = 2.0;
@@ -26,9 +30,12 @@ function mat(hex: number): THREE.MeshLambertMaterial {
   return new THREE.MeshLambertMaterial({ color: new THREE.Color(hex) });
 }
 
+/** Saisons dont l'accessoire est un maillage rigide construit ici. */
+type SaisonRigide = Exclude<SaisonId, "noel">;
+
 /** Un modèle d'accessoire : le groupe « patron » (cloné par tigre) et ses ressources à libérer. */
 interface Modele {
-  saison: SaisonId;
+  saison: SaisonRigide;
   patron: THREE.Group;
   geos: THREE.BufferGeometry[];
   mats: THREE.Material[];
@@ -38,7 +45,7 @@ interface Modele {
  * Construit le patron d'un accessoire dans son repère canonique : origine au contact du crâne,
  * +Y vers le haut, +Z vers le museau, hauteur ≈ 1 unité.
  */
-function construire(saison: SaisonId): Modele {
+function construire(saison: SaisonRigide): Modele {
   const g = new THREE.Group();
   const geos: THREE.BufferGeometry[] = [];
   const mats: THREE.Material[] = [];
@@ -51,24 +58,6 @@ function construire(saison: SaisonId): Modele {
   };
 
   switch (saison) {
-    case "noel": {
-      // Bonnet de Père Noël : cône rouge penché vers l'arrière, bord et pompon blancs.
-      const rouge = mat(0x9c1b1b);
-      const blanc = mat(0xcfcfcf);
-      const cone = new THREE.ConeGeometry(0.42, 1.0, 20);
-      ajouter(cone, rouge, (m) => {
-        m.position.set(0, 0.5, -0.12);
-        m.rotation.x = -0.5; // la pointe part vers l'arrière
-      });
-      const bord = new THREE.TorusGeometry(0.42, 0.11, 10, 24);
-      ajouter(bord, blanc, (m) => {
-        m.position.y = 0.06;
-        m.rotation.x = Math.PI / 2;
-      });
-      const pompon = new THREE.SphereGeometry(0.17, 12, 12);
-      ajouter(pompon, blanc, (m) => m.position.set(0, 0.92, -0.52));
-      break;
-    }
     case "printemps": {
       // Couronne de fleurs : anneau vert + fleurettes roses tout autour.
       const vert = mat(0x3f7d2e);
@@ -168,15 +157,21 @@ function construire(saison: SaisonId): Modele {
 export interface AccessoireSaison {
   /**
    * Pose (ou met à jour) l'accessoire sur la tête d'un tigre pour l'image courante. `saison` null le
-   * cache. À appeler après que la pose du tigre est posée sur ses os (comme la batte).
+   * cache. À appeler après que la pose du tigre est posée sur ses os (comme la batte). `temps` :
+   * horloge du tigre (s) ; `origine` : abscisse absolue de l'origine de la scène (m) ; `angle` :
+   * rotation du canvas (lasso). Ils font vivre la pointe du bonnet de Noël.
    */
-  maj(t: Tigre, saison: SaisonId | null): void;
+  maj(t: Tigre, saison: SaisonId | null, temps: number, origine: number, angle: number): void;
+  /** Point le plus haut du bonnet de Noël (scène), null sans lui : la bulle passe au-dessus. */
+  sommet(t: Tigre): THREE.Vector3 | null;
   dispose(): void;
 }
 
 export function creerAccessoireSaison(): AccessoireSaison {
   const sq = squelette();
   let modele: Modele | null = null;
+  let bonnet: BonnetNoel | null = null;
+  const teteDe = (t: Tigre) => t.os[sq.i.tete];
   const parTigre = new Map<Tigre, THREE.Group>();
 
   const vTete = new THREE.Vector3();
@@ -212,7 +207,14 @@ export function creerAccessoireSaison(): AccessoireSaison {
   };
 
   return {
-    maj(t, saison) {
+    maj(t, saison, temps, origine, angle) {
+      if (saison === "noel") {
+        libererModele();
+        bonnet ??= creerBonnetNoel();
+        bonnet.maj(teteDe(t), temps, origine, angle);
+        return;
+      }
+      bonnet?.cacher(teteDe(t));
       // Hors saison : cacher l'accessoire éventuel et sortir.
       if (!saison) {
         const grp = parTigre.get(t);
@@ -251,8 +253,11 @@ export function creerAccessoireSaison(): AccessoireSaison {
       grp.matrix.multiplyMatrices(inv, monde);
       grp.matrixWorldNeedsUpdate = true;
     },
+    sommet: (t) => bonnet?.sommet(teteDe(t)) ?? null,
     dispose() {
       libererModele();
+      bonnet?.dispose();
+      bonnet = null;
     },
   };
 }

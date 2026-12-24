@@ -21,9 +21,14 @@ function SvgAccessoire({ saison }: { saison: SaisonId }) {
     case "noel":
       return (
         <svg viewBox="0 0 100 100" aria-hidden="true">
-          <polygon points="18,84 82,84 38,14" fill="#b3261e" />
-          <circle cx="38" cy="14" r="10" fill="#ededed" />
-          <rect x="12" y="78" width="76" height="16" rx="8" fill="#ededed" />
+          {/* Bonnet souple : la pointe retombe vers l'arrière (le sprite regarde à droite). */}
+          <path d="M20,82 C22,50 34,22 54,20 C74,20 82,54 84,82 Z" fill="#c01f22" />
+          <path d="M54,20 C34,12 14,24 10,48 L20,52 C26,42 34,40 42,46 Z" fill="#a3171b" />
+          <path d="M42,46 C36,56 34,68 34,82 L20,82 C22,64 28,52 42,46 Z" fill="#8c1216" />
+          <circle cx="14" cy="54" r="10" fill="#f1efec" />
+          <path d="M6,58 a10,10 0 0 0 17,1 a12,12 0 0 1 -17,-1 Z" fill="#cfcac4" />
+          <rect x="12" y="76" width="78" height="17" rx="8.5" fill="#f1efec" />
+          <path d="M14,88 Q51,95 88,88 Q84,93 80,93 H22 Q16,93 14,88 Z" fill="#cfcac4" />
         </svg>
       );
     case "printemps":
