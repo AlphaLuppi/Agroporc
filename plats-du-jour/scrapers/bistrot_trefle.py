@@ -2,16 +2,25 @@
 Scraper pour Le Bistrot Trèfle via l'API REST Obypay (pas besoin de Playwright).
 API publique : order-api.obypay.com
 Section ciblée : "PLAT DU JOUR & FORMULE" (id: 8yMbeExQfQ)
+
+L'API ne porte AUCUNE date, seulement « PLAT DU JOUR - MARDI » : quand le resto ne met
+pas son menu à jour, elle renvoie celui de la semaine précédente. Garde-fou : un plat
+identique à celui du même jour de la semaine précédente (output/trefle_semaines.json)
+est périmé, il n'est pas publié et les retries du matin le relisent.
 """
 import hashlib
 import json
 import urllib.request
-from datetime import date
+from datetime import date, timedelta
+from pathlib import Path
+
+from publish import fetch_pdj
 
 OUTLET_ID = "i-eKnzdpaAY8-1"
 SECTION_ID = "8yMbeExQfQ"  # PLAT DU JOUR & FORMULE
 API_URL = f"https://order-api.obypay.com/api/cashless/outlets/{OUTLET_ID}?instance=null"
 HEADERS = {"User-Agent": "Mozilla/5.0", "Accept": "application/json"}
+SEMAINES_FILE = Path(__file__).parent.parent / "output" / "trefle_semaines.json"
 
 DAY_NAMES = ["LUNDI", "MARDI", "MERCREDI", "JEUDI", "VENDREDI", "SAMEDI", "DIMANCHE"]
 
@@ -27,9 +36,72 @@ def _fetch_outlet_data() -> dict | None:
         return None
 
 
+def _cle_plat(plat: str) -> str:
+    return " ".join((plat or "").split()).casefold().rstrip(" .")
+
+
+def _menu_brut(products: list[dict]) -> dict[str, str]:
+    """{ "LUNDI": plat, ... } tel que renvoyé par l'API (lundi → vendredi)."""
+    menu = {}
+    for day in DAY_NAMES[:5]:
+        for p in products:
+            name = p.get("name", "")
+            if day in name.upper() and "DESSERT" not in name.upper():
+                menu[day] = (p.get("description") or "").strip() or name
+                break
+    return menu
+
+
+def _menu_publie(lundi: date) -> dict[str, str]:
+    """Plats du Trèfle publiés sur le site la semaine du `lundi` (amorce sans historique local)."""
+    menu = {}
+    for i, day in enumerate(DAY_NAMES[:5]):
+        pdj = fetch_pdj((lundi + timedelta(days=i)).isoformat()) or {}
+        for p in pdj.get("plats") or []:
+            if p.get("restaurant") == "Le Bistrot Trèfle" and isinstance(p.get("plat"), str):
+                menu[day] = p["plat"]
+    return menu
+
+
+def _jours_perimes(products: list[dict], today: date) -> set[str]:
+    """Jours dont le plat est le même que la semaine précédente. Mémorise le menu lu."""
+    menu = _menu_brut(products)
+    lundi = today - timedelta(days=today.weekday())
+    try:
+        semaines = json.loads(SEMAINES_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        semaines = {}
+
+    anterieures = [s for s in semaines if s < lundi.isoformat()]
+    if anterieures:
+        cle_precedente = max(anterieures)
+    else:
+        cle_precedente = (lundi - timedelta(days=7)).isoformat()
+        semaines[cle_precedente] = _menu_publie(lundi - timedelta(days=7))
+    precedente = semaines[cle_precedente]
+
+    # Les jours déjà passés ne sont pas réécrits : le menu de la semaine suivante peut
+    # être mis en ligne avant la fin de la semaine.
+    courante = semaines.get(lundi.isoformat(), {})
+    for i, day in enumerate(DAY_NAMES[:5]):
+        if day in menu and (i >= today.weekday() or day not in courante):
+            courante[day] = menu[day]
+    SEMAINES_FILE.parent.mkdir(parents=True, exist_ok=True)
+    # Une amorce vide (site injoignable) n'est pas mémorisée : elle sera retentée.
+    gardees = {s: m for s, m in ((cle_precedente, precedente), (lundi.isoformat(), courante)) if m}
+    SEMAINES_FILE.write_text(json.dumps(gardees, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    perimes = {d for d, plat in menu.items() if d in precedente and _cle_plat(plat) == _cle_plat(precedente[d])}
+    if perimes:
+        print("[bistrot_trefle] ⚠️ Menu non mis à jour (même plat que la semaine précédente) : "
+              + ", ".join(d for d in DAY_NAMES if d in perimes))
+    return perimes
+
+
 def scrape() -> dict | None:
     """
-    Retourne un dict { "restaurant": str, "plat": str, "prix": str } ou None si échec.
+    Retourne un dict { "restaurant": str, "plat": str, "prix": str } ou None si échec
+    (API KO, plat absent ou périmé).
     """
     data = _fetch_outlet_data()
     if data is None:
@@ -37,6 +109,8 @@ def scrape() -> dict | None:
 
     today = DAY_NAMES[date.today().weekday()]
     products = _extract_products(data)
+    if today in _jours_perimes(products, date.today()):
+        return None
 
     # Chercher le plat du jour (sans formule dessert)
     for p in products:
@@ -76,9 +150,12 @@ def scrape_semaine() -> dict[str, dict] | None:
         return None
 
     products = _extract_products(data)
+    perimes = _jours_perimes(products, date.today())
     semaine = {}
 
     for day in DAY_NAMES[:5]:
+        if day in perimes:
+            continue
         for p in products:
             name = p.get("name", "")
             if day in name.upper() and "DESSERT" not in name.upper():
