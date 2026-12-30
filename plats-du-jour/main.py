@@ -182,15 +182,19 @@ async def _step_futurs(state: dict, loop) -> None:
 
     # Construire les plats des jours futurs
     future_days = {}
+    future_statuts = {}
     for day_name in DAY_NAMES[today_idx + 1:]:
         plats_jour = []
         if trefle_semaine and day_name in trefle_semaine:
             t = trefle_semaine[day_name]
-            plats_jour.append({
-                "restaurant": "Le Bistrot Trèfle",
-                "plat": t["plat"],
-                "prix": t["prix"],
-            })
+            if t["plat"]:
+                plats_jour.append({
+                    "restaurant": "Le Bistrot Trèfle",
+                    "plat": t["plat"],
+                    "prix": t["prix"],
+                })
+            else:
+                future_statuts[day_name] = {"Le Bistrot Trèfle": t["statut"]}
         if truck_semaine and day_name in truck_semaine:
             t = truck_semaine[day_name]
             plats_jour.append({
@@ -243,6 +247,7 @@ async def _step_futurs(state: dict, loop) -> None:
             "plats": day_plats,
             "recommandation": day_eval.get("recommandation"),
             "recommandation_goulaf": day_eval.get("recommandation_goulaf"),
+            "statuts": future_statuts.get(day_name, {}),
         }
         publish_pdj(future_output)
         print(f"[pipeline:futurs] Jour futur publié : {day_name} ({future_date})")
@@ -616,6 +621,10 @@ async def _step_scrape_jour(state: dict, loop) -> None:
             print(f"[pipeline] {label} n'a rien retourné")
             state["scrapes"][label] = {"ok": False, "data": None, "erreur": "scrape() a retourné None"}
             failures[label] = "scrape() a retourné None"
+        elif not r.get("plat") and r.get("statut"):
+            print(f"[pipeline] {label} : {r['statut']}")
+            state["scrapes"][label] = {"ok": True, "data": None, "erreur": None,
+                                       "restaurant": r["restaurant"], "statut": r["statut"]}
         else:
             state["scrapes"][label] = {"ok": True, "data": r, "erreur": None}
     run_state.save(state)
@@ -624,6 +633,11 @@ async def _step_scrape_jour(state: dict, loop) -> None:
         state["repair_lancee"] = True
         run_state.save(state)
         await loop.run_in_executor(None, repair_team.repair, failures)
+
+
+def _statuts(state: dict) -> dict[str, str]:
+    """{restaurant: statut} des restos qui annoncent ne pas avoir de plat aujourd'hui."""
+    return {s["restaurant"]: s["statut"] for s in state["scrapes"].values() if s.get("statut")}
 
 
 async def _step_eval(state: dict, loop) -> dict:
@@ -637,6 +651,7 @@ async def _step_eval(state: dict, loop) -> dict:
             "erreur": "Aucun plat du jour récupéré",
             "plats": [],
             "recommandation": None,
+            "statuts": _statuts(state),
         }
         print(json.dumps(output, ensure_ascii=False, indent=2))
         return output
@@ -661,6 +676,7 @@ async def _step_eval(state: dict, loop) -> dict:
     output = {
         "date": state["date"],
         **evaluation,
+        "statuts": _statuts(state),
     }
     _archiver_et_ecrire(output)
     return output

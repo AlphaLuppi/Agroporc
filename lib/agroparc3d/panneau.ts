@@ -33,7 +33,7 @@ export function etatRestaurant(poi: Poi, pdj: PdjEntry | null, today: string): E
   if (!resto) statut = "Pas de restaurant suivi ici";
   else if (!pdj) statut = "Menu du jour indisponible";
   else if (plat?.coming_soon) statut = "Plat du jour dévoilé le matin même";
-  else statut = statutSansPlat(resto, pdj.date > today);
+  else statut = statutSansPlat(resto, pdj.date > today, pdj.statuts?.[resto.nom]);
 
   return { kind: "sans_plat", resto, statut, carteSlug };
 }

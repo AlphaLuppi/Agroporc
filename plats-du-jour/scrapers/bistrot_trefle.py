@@ -3,26 +3,30 @@ Scraper pour Le Bistrot Trèfle via l'API REST Obypay (pas besoin de Playwright)
 API publique : order-api.obypay.com
 Section ciblée : "PLAT DU JOUR & FORMULE" (id: 8yMbeExQfQ)
 
-L'API ne porte AUCUNE date, seulement « PLAT DU JOUR - MARDI » : quand le resto ne met
-pas son menu à jour, elle renvoie celui de la semaine précédente. Garde-fou : un plat
-identique à celui du même jour de la semaine précédente (output/trefle_semaines.json)
-est périmé, il n'est pas publié et les retries du matin le relisent.
+Les plats ne portent que le nom du jour, pas de date. Les seules dates du menu sont ses
+périodes de fermeture (`inactivePeriods`) : pendant une fermeture, les plats restés en
+ligne sont ceux d'avant et ne sont pas publiés.
 """
 import hashlib
 import json
+import re
 import urllib.request
-from datetime import date, timedelta
-from pathlib import Path
-
-from publish import fetch_pdj
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 OUTLET_ID = "i-eKnzdpaAY8-1"
 SECTION_ID = "8yMbeExQfQ"  # PLAT DU JOUR & FORMULE
 API_URL = f"https://order-api.obypay.com/api/cashless/outlets/{OUTLET_ID}?instance=null"
 HEADERS = {"User-Agent": "Mozilla/5.0", "Accept": "application/json"}
-SEMAINES_FILE = Path(__file__).parent.parent / "output" / "trefle_semaines.json"
 
 DAY_NAMES = ["LUNDI", "MARDI", "MERCREDI", "JEUDI", "VENDREDI", "SAMEDI", "DIMANCHE"]
+MOIS = ["janvier", "février", "mars", "avril", "mai", "juin",
+        "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
+PARIS = ZoneInfo("Europe/Paris")
+
+# Textes saisis par le resto à la place d'un plat (« Fermé. », « Pas de plats du jour. Carte uniquement. »)
+_FERME_RE = re.compile(r"^\W*ferm(é|e|eture)\b", re.I)
+_SANS_PLAT_RE = re.compile(r"\b(pas de|aucun) plats?\b|\bcarte uniquement\b", re.I)
 
 
 def _fetch_outlet_data() -> dict | None:
@@ -36,137 +40,76 @@ def _fetch_outlet_data() -> dict | None:
         return None
 
 
-def _cle_plat(plat: str) -> str:
-    return " ".join((plat or "").split()).casefold().rstrip(" .")
+def _fermeture(data: dict, jour: date) -> date | None:
+    """Fin de la période de fermeture datée (`inactivePeriods`) qui couvre midi ce jour-là, sinon None."""
+    midi = datetime(jour.year, jour.month, jour.day, 12, tzinfo=PARIS)
+    menus = ((data.get("data") or {}).get("items") or {}).get("menus") or []
+    for menu in menus:
+        for periode in menu.get("inactivePeriods") or []:
+            try:
+                debut = datetime.fromisoformat(periode["from"])
+                fin = datetime.fromisoformat(periode["to"])
+                if debut <= midi < fin:
+                    return fin.astimezone(PARIS).date()
+            except (KeyError, TypeError, ValueError) as e:
+                print(f"[bistrot_trefle] Période de fermeture illisible ({periode}) : {e}")
+    return None
 
 
-def _menu_brut(products: list[dict]) -> dict[str, str]:
-    """{ "LUNDI": plat, ... } tel que renvoyé par l'API (lundi → vendredi)."""
-    menu = {}
-    for day in DAY_NAMES[:5]:
-        for p in products:
-            name = p.get("name", "")
-            if day in name.upper() and "DESSERT" not in name.upper():
-                menu[day] = (p.get("description") or "").strip() or name
-                break
-    return menu
+def _plat_du(data: dict, products: list[dict], jour: date) -> dict | None:
+    """{"plat", "prix"}, ou {"plat": None, "statut"} si le resto annonce qu'il n'y en a pas,
+    ou None si le jour est absent du menu."""
+    fin = _fermeture(data, jour)
+    if fin:
+        return {"plat": None, "prix": None, "statut": f"Fermé jusqu'au {fin.day} {MOIS[fin.month - 1]}"}
 
-
-def _menu_publie(lundi: date) -> dict[str, str]:
-    """Plats du Trèfle publiés sur le site la semaine du `lundi` (amorce sans historique local)."""
-    menu = {}
-    for i, day in enumerate(DAY_NAMES[:5]):
-        pdj = fetch_pdj((lundi + timedelta(days=i)).isoformat()) or {}
-        for p in pdj.get("plats") or []:
-            if p.get("restaurant") == "Le Bistrot Trèfle" and isinstance(p.get("plat"), str):
-                menu[day] = p["plat"]
-    return menu
-
-
-def _jours_perimes(products: list[dict], today: date) -> set[str]:
-    """Jours dont le plat est le même que la semaine précédente. Mémorise le menu lu."""
-    menu = _menu_brut(products)
-    lundi = today - timedelta(days=today.weekday())
-    try:
-        semaines = json.loads(SEMAINES_FILE.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        semaines = {}
-
-    anterieures = [s for s in semaines if s < lundi.isoformat()]
-    if anterieures:
-        cle_precedente = max(anterieures)
-    else:
-        cle_precedente = (lundi - timedelta(days=7)).isoformat()
-        semaines[cle_precedente] = _menu_publie(lundi - timedelta(days=7))
-    precedente = semaines[cle_precedente]
-
-    # Les jours déjà passés ne sont pas réécrits : le menu de la semaine suivante peut
-    # être mis en ligne avant la fin de la semaine.
-    courante = semaines.get(lundi.isoformat(), {})
-    for i, day in enumerate(DAY_NAMES[:5]):
-        if day in menu and (i >= today.weekday() or day not in courante):
-            courante[day] = menu[day]
-    SEMAINES_FILE.parent.mkdir(parents=True, exist_ok=True)
-    # Une amorce vide (site injoignable) n'est pas mémorisée : elle sera retentée.
-    gardees = {s: m for s, m in ((cle_precedente, precedente), (lundi.isoformat(), courante)) if m}
-    SEMAINES_FILE.write_text(json.dumps(gardees, ensure_ascii=False, indent=2), encoding="utf-8")
-
-    perimes = {d for d, plat in menu.items() if d in precedente and _cle_plat(plat) == _cle_plat(precedente[d])}
-    if perimes:
-        print("[bistrot_trefle] ⚠️ Menu non mis à jour (même plat que la semaine précédente) : "
-              + ", ".join(d for d in DAY_NAMES if d in perimes))
-    return perimes
+    for p in products:
+        name = p.get("name", "")
+        if DAY_NAMES[jour.weekday()] in name.upper() and "DESSERT" not in name.upper():
+            plat = (p.get("description") or "").strip() or name
+            if _FERME_RE.search(plat):
+                return {"plat": None, "prix": None, "statut": "Fermé"}
+            if _SANS_PLAT_RE.search(plat):
+                return {"plat": None, "prix": None, "statut": "Pas de plat du jour, carte uniquement"}
+            prix = p.get("price")
+            return {"plat": plat, "prix": f"{prix}€" if prix else "N/A"}
+    return None
 
 
 def scrape() -> dict | None:
     """
-    Retourne un dict { "restaurant": str, "plat": str, "prix": str } ou None si échec
-    (API KO, plat absent ou périmé).
+    Retourne { "restaurant", "plat", "prix" }, avec `plat` None et un `statut` si le resto
+    annonce qu'il n'a pas de plat ce jour-là, ou None si échec.
     """
     data = _fetch_outlet_data()
     if data is None:
         return None
 
-    today = DAY_NAMES[date.today().weekday()]
-    products = _extract_products(data)
-    if today in _jours_perimes(products, date.today()):
+    today = date.today()
+    jour = _plat_du(data, _extract_products(data), today)
+    if jour is None:
+        print(f"[bistrot_trefle] Aucun plat trouvé pour {DAY_NAMES[today.weekday()]}")
         return None
-
-    # Chercher le plat du jour (sans formule dessert)
-    for p in products:
-        name = p.get("name", "")
-        if today in name.upper() and "DESSERT" not in name.upper():
-            description = p.get("description", "").strip()
-            plat = description if description else name
-            prix = p.get("price")
-            return {
-                "restaurant": "Le Bistrot Trèfle",
-                "plat": plat,
-                "prix": f"{prix}€" if prix else "N/A",
-            }
-
-    # Fallback : premier plat de la section si pas trouvé par jour
-    for p in products:
-        if "DESSERT" not in p.get("name", "").upper():
-            description = p.get("description", "").strip()
-            plat = description if description else p.get("name", "")
-            prix = p.get("price")
-            return {
-                "restaurant": "Le Bistrot Trèfle",
-                "plat": plat,
-                "prix": f"{prix}€" if prix else "N/A",
-            }
-
-    print(f"[bistrot_trefle] Aucun plat trouvé pour {today}")
-    return None
+    return {"restaurant": "Le Bistrot Trèfle", **jour}
 
 
 def scrape_semaine() -> dict[str, dict] | None:
     """
-    Retourne un dict { "LUNDI": {"plat": str, "prix": str}, ... } pour toute la semaine.
+    Retourne { "LUNDI": {"plat", "prix"}, ... } pour toute la semaine en cours
+    (`plat` None et `statut` les jours sans plat annoncés par le resto).
     """
     data = _fetch_outlet_data()
     if data is None:
         return None
 
     products = _extract_products(data)
-    perimes = _jours_perimes(products, date.today())
+    today = date.today()
+    lundi = today - timedelta(days=today.weekday())
     semaine = {}
-
-    for day in DAY_NAMES[:5]:
-        if day in perimes:
-            continue
-        for p in products:
-            name = p.get("name", "")
-            if day in name.upper() and "DESSERT" not in name.upper():
-                description = p.get("description", "").strip()
-                plat = description if description else name
-                prix = p.get("price")
-                semaine[day] = {
-                    "plat": plat,
-                    "prix": f"{prix}€" if prix else "N/A",
-                }
-                break
+    for i, day in enumerate(DAY_NAMES[:5]):
+        jour = _plat_du(data, products, lundi + timedelta(days=i))
+        if jour:
+            semaine[day] = jour
 
     if not semaine:
         print("[bistrot_trefle] Aucun plat trouvé pour la semaine")
