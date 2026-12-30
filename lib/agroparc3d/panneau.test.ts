@@ -32,6 +32,12 @@ describe("etatRestaurant", () => {
     expect(etatRestaurant(poi("La Pause Gourmande"), entree, TODAY)).toMatchObject({ kind: "sans_plat", statut: "Fermé aujourd'hui", carteSlug: null });
   });
 
+  it("resto absent avec un statut annoncé : ce statut remplace le libellé par défaut", () => {
+    const entree: PdjEntry = { ...pdj([]), statuts: { "Le Bistrot Trèfle": "Fermé jusqu'au 3 janvier" } };
+    expect(etatRestaurant(poi("Le Bistrot Trèfle"), entree, TODAY)).toMatchObject({ kind: "sans_plat", statut: "Fermé jusqu'au 3 janvier", carteSlug: "bistrot_trefle" });
+    expect(etatRestaurant(poi("Le Truck Muche"), entree, TODAY)).toMatchObject({ statut: "Fermé aujourd'hui" });
+  });
+
   it("resto optionnel absent : pas de plat du jour, carte disponible", () => {
     expect(etatRestaurant(poi("La Mijote"), pdj([]), TODAY)).toMatchObject({ kind: "sans_plat", statut: "Pas de plat du jour aujourd'hui", carteSlug: "la_mijote" });
   });

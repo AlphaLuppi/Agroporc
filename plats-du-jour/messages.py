@@ -33,6 +33,11 @@ def _plat_texte(plat) -> str:
     return str(plat)
 
 
+def _plat_ou_statut(jour: dict) -> str:
+    """« Plat (11.9€) », ou « _Fermé_ » quand le resto annonce ne pas avoir de plat."""
+    return f"{jour['plat']} ({jour['prix']})" if jour["plat"] else f"_{jour['statut']}_"
+
+
 def _load_notes() -> dict[str, dict]:
     """
     Charge les notes depuis pdj.json.
@@ -125,7 +130,7 @@ def generer_messages_semaine(
             if trefle_semaine and day in trefle_semaine:
                 t = trefle_semaine[day]
                 n = _format_notes(day_notes.get("Le Bistrot Trèfle"))
-                plats.append(f"🍀 **Le Bistrot Trèfle** — {t['plat']} ({t['prix']}){n}")
+                plats.append(f"🍀 **Le Bistrot Trèfle** — {_plat_ou_statut(t)}{n}")
             else:
                 plats.append("🍀 **Le Bistrot Trèfle** — _pas d'info_")
 
@@ -243,7 +248,7 @@ def _generer_recap_semaine(
             lines.append(f"  **{date_label}** — _Fermé ({ferie})_")
         elif trefle_semaine and day in trefle_semaine:
             t = trefle_semaine[day]
-            lines.append(f"  **{date_label}** — {t['plat']} ({t['prix']})")
+            lines.append(f"  **{date_label}** — {_plat_ou_statut(t)}")
         else:
             lines.append(f"  **{date_label}** — _pas d'info_")
     lines.append("")

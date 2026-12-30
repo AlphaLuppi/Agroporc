@@ -240,7 +240,7 @@ export default function DetailPanneau({ selection, semaine, mode, today, cartesS
     const statut = aVenir
       ? "Plat du jour dévoilé le matin même"
       : resto
-        ? statutSansPlat(resto, selection.date > today)
+        ? statutSansPlat(resto, selection.date > today, pdj?.statuts?.[resto.nom])
         : "";
     contenu = (
       <>

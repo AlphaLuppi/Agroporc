@@ -68,8 +68,9 @@ export function repereResto(nom: string): RepereResto {
   return { court: nom, picto: PICTO_DEFAUT, couleur: "var(--text-muted)" };
 }
 
-/** Ligne de statut d'une card sans plat du jour. */
-export function statutSansPlat(resto: RestaurantDef, isFuture: boolean): string {
+/** Ligne de statut d'une card sans plat du jour ; `annonce` = statut donné par le resto (`PdjEntry.statuts`). */
+export function statutSansPlat(resto: RestaurantDef, isFuture: boolean, annonce?: string): string {
+  if (annonce) return annonce;
   switch (resto.type) {
     case "core":
       return "Fermé aujourd'hui";

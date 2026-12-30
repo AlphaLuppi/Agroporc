@@ -43,6 +43,8 @@ export interface PdjEntry {
   recommandation_goulaf?: Recommandation;
   erreur?: string;
   ferie?: string;
+  /** Restos qui annoncent ne pas avoir de plat ce jour-là : nom → « Fermé jusqu'au 3 janvier »… */
+  statuts?: Record<string, string>;
 }
 
 export interface Plat {

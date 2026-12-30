@@ -242,7 +242,8 @@ export default function JourVue({ pdj, mode, images, onOpen }: { pdj: PdjEntry; 
   if (pdj.ferie) {
     return <div className={styles.message}>Jour férié, {pdj.ferie}. Les restaurants sont fermés.</div>;
   }
-  if (pdj.erreur) {
+  // Aucun plat, mais au moins un resto a annoncé pourquoi : on montre les restos et leur statut.
+  if (pdj.erreur && Object.keys(pdj.statuts ?? {}).length === 0) {
     return <div className={styles.message}>{pdj.erreur}</div>;
   }
 
@@ -296,6 +297,7 @@ export default function JourVue({ pdj, mode, images, onOpen }: { pdj: PdjEntry; 
                 <button key={r.slug} type="button" onClick={() => onOpen({ kind: "resto", date: pdj.date, nom: r.nom })}>
                   <RestoBadge nom={r.nom} complet />
                   {r.type === "lien" && <span>· salades</span>}
+                  {pdj.statuts?.[r.nom] && <span>· {pdj.statuts[r.nom]}</span>}
                 </button>
               ))}
             </div>
