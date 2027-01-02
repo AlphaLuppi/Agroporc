@@ -46,8 +46,10 @@ function Coin({ cote, plat, monVote }: { cote: Cote; plat: PlatDuel; monVote: bo
  * (rappel + lien pour voter) et déjà voté (score en direct + lien vers les résultats). Le statut
  * dépend du personnage en localStorage : le rendu serveur et le premier rendu client affichent la
  * version neutre, à la même hauteur. Décomptes relus au montage et au retour sur l'onglet.
+ * `discret` (bas de l'accueil) : une simple ligne cliquable, sans couleur d'accent ni animation ;
+ * l'affiche complète sert aux lobbies du Palantir.
  */
-export default function CombatDuJour({ duel }: { duel: EtatDuel }) {
+export default function CombatDuJour({ duel, discret = false }: { duel: EtatDuel; discret?: boolean }) {
   const [etat, setEtat] = useState(duel);
   const votant = useVotant();
   const pret = useSyncExternalStore(() => () => {}, () => true, () => false);
@@ -84,6 +86,25 @@ export default function CombatDuJour({ duel }: { duel: EtatDuel }) {
   const choix = s.statut === "vote" ? s.choix : null;
   const { a, b } = etat.dilemme;
   const r = etat.resume;
+
+  if (discret) {
+    return (
+      <Link href="/dilemme" className={styles.ligne}>
+        <span className={styles.ligneTitre}>Combat du jour</span>
+        <span className={styles.ligneDuel}>
+          <span>{a.nom}</span>
+          <i>contre</i>
+          <span>{b.nom}</span>
+        </span>
+        <span className={styles.ligneAction}>
+          {s.statut === "a-voter" ? "Voter" : s.statut === "vote" ? `${r.pctA} % / ${r.pctB} %` : "Voir"}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="9 6 15 12 9 18" />
+          </svg>
+        </span>
+      </Link>
+    );
+  }
 
   return (
     <div className={styles.cadre}>

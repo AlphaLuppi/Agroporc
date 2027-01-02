@@ -7,6 +7,15 @@ import { RESTAURANTS, type RestaurantDef } from "./restaurants";
  * Données des vues Jour et Semaine de l'accueil. Un plat multi-options (Basilic n'Go, Dubble)
  * donne une entrée par option : chaque option a sa note et sa place dans le classement.
  */
+/** `jourIdx` de l'accueil un samedi ou un dimanche : aucun des cinq jours ouvrés n'est « aujourd'hui ». */
+export const WEEK_END = -1;
+
+/** Jour ouvert à l'arrivée : aujourd'hui, le week-end (`WEEK_END`) dans la semaine en cours, sinon le lundi. */
+export function jourParDefaut(dates: string[], today: string, semaineCourante: boolean): number {
+  const i = dates.indexOf(today);
+  return i >= 0 ? i : semaineCourante ? WEEK_END : 0;
+}
+
 export interface PlatAffiche {
   /** Position dans `pdj.plats` : clé des commentaires (`platIndex`). */
   platIndex: number;

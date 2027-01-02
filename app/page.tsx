@@ -4,6 +4,8 @@ import type { PdjEntry } from "@/lib/db";
 import { clesSemaine, imagesDeSemaine } from "@/lib/plat-image-cle";
 import type { ImagesPlats } from "@/lib/plat-image";
 import { lireEtatDuel, type EtatDuel } from "@/lib/dilemme-serveur";
+import { jourParDefaut } from "@/lib/menus-vue";
+import { aujourdhuiParis } from "@/lib/recettes";
 import MenusClient from "./menus/MenusClient";
 
 export const dynamic = "force-dynamic";
@@ -27,19 +29,19 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   const prevHref = `/?semaine=${prev.toLocaleDateString("en-CA")}`;
   const nextHref = `/?semaine=${next.toLocaleDateString("en-CA")}`;
 
-  const today = new Date().toLocaleDateString("en-CA");
-  const todayIdx = semaine.findIndex((p) => p.date === today);
+  const today = aujourdhuiParis();
+  const isCurrentWeek = mondayStr === resolveMonday().toLocaleDateString("en-CA");
 
   return (
     <MenusClient
       semaine={semaine}
       cartes={cartes.map((c) => c.slug)}
       today={today}
-      defaultIdx={todayIdx >= 0 ? todayIdx : 0}
+      defaultIdx={jourParDefaut(semaine.map((p) => p.date), today, isCurrentWeek)}
       weekLabel={formatWeekRange(semaine[0].date, semaine[semaine.length - 1].date)}
       prevHref={prevHref}
       nextHref={nextHref}
-      isCurrentWeek={mondayStr === resolveMonday().toLocaleDateString("en-CA")}
+      isCurrentWeek={isCurrentWeek}
       images={images}
       clesPlats={Object.fromEntries(cles)}
       avatars={avatars}
@@ -87,7 +89,8 @@ function resolveMonday(semaine?: string): Date {
     d.setDate(d.getDate() + diff);
     return d;
   }
-  const now = new Date();
+  // Jour de Paris : le serveur est en UTC, il serait encore la veille entre minuit et 1 h ou 2 h.
+  const now = new Date(aujourdhuiParis() + "T12:00:00");
   const dayOfWeek = now.getDay();
   const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
   const monday = new Date(now);
