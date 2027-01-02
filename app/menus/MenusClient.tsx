@@ -305,8 +305,8 @@ export default function MenusClient({ semaine, cartes, today, defaultIdx, weekLa
         />
       )}
     </div>
-    {/* Hors de .root : la barre des jours, collée en bas sur mobile, s'arrête avec les plats, et le duel ferme la page. */}
-    {duel && <CombatDuJour duel={duel} basDePage />}
+    {/* Hors de .root : la barre des jours, collée en bas sur mobile, s'arrête avec les plats, et le duel ferme la page, en une ligne discrète. */}
+    {duel && <CombatDuJour duel={duel} discret />}
     </>
   );
 }

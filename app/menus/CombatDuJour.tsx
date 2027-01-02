@@ -46,10 +46,10 @@ function Coin({ cote, plat, monVote }: { cote: Cote; plat: PlatDuel; monVote: bo
  * (rappel + lien pour voter) et déjà voté (score en direct + lien vers les résultats). Le statut
  * dépend du personnage en localStorage : le rendu serveur et le premier rendu client affichent la
  * version neutre, à la même hauteur. Décomptes relus au montage et au retour sur l'onglet.
- * `basDePage` (accueil) : bande pleine largeur qui ferme la page, posée sur le pied du site. Les
- * animations d'entrée attendent que la bannière soit à l'écran, sinon elles se joueraient sans témoin.
+ * `discret` (bas de l'accueil) : une simple ligne cliquable, sans couleur d'accent ni animation ;
+ * l'affiche complète sert aux lobbies du Palantir.
  */
-export default function CombatDuJour({ duel, basDePage = false }: { duel: EtatDuel; basDePage?: boolean }) {
+export default function CombatDuJour({ duel, discret = false }: { duel: EtatDuel; discret?: boolean }) {
   const [etat, setEtat] = useState(duel);
   const votant = useVotant();
   const pret = useSyncExternalStore(() => () => {}, () => true, () => false);
@@ -79,22 +79,6 @@ export default function CombatDuJour({ duel, basDePage = false }: { duel: EtatDu
     };
   }, [duel.ouvert]);
 
-  const cadre = useRef<HTMLDivElement>(null);
-  const [attend, setAttend] = useState(false);
-  useEffect(() => {
-    const el = cadre.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const obs = new IntersectionObserver(
-      ([e]) => {
-        setAttend(!e.isIntersecting);
-        if (e.isIntersecting) obs.disconnect();
-      },
-      { threshold: 0.25 },
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
-
   const restant = useFinDesVotes();
   const s0 = statutVote(etat, votant, pret);
   // Minuit passé, accueil resté ouvert : plus de rappel pour un duel clos.
@@ -102,10 +86,28 @@ export default function CombatDuJour({ duel, basDePage = false }: { duel: EtatDu
   const choix = s.statut === "vote" ? s.choix : null;
   const { a, b } = etat.dilemme;
   const r = etat.resume;
-  const lignes = lignesBandeau(a.nom, b.nom);
+
+  if (discret) {
+    return (
+      <Link href="/dilemme" className={styles.ligne}>
+        <span className={styles.ligneTitre}>Combat du jour</span>
+        <span className={styles.ligneDuel}>
+          <span>{a.nom}</span>
+          <i>contre</i>
+          <span>{b.nom}</span>
+        </span>
+        <span className={styles.ligneAction}>
+          {s.statut === "a-voter" ? "Voter" : s.statut === "vote" ? `${r.pctA} % / ${r.pctB} %` : "Voir"}
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="9 6 15 12 9 18" />
+          </svg>
+        </span>
+      </Link>
+    );
+  }
 
   return (
-    <div ref={cadre} className={styles.cadre} data-bas={basDePage ? "" : undefined} data-attend={attend ? "" : undefined}>
+    <div className={styles.cadre}>
       <section className={styles.banniere} data-statut={s.statut} aria-labelledby={titreId}>
         <p className={styles.bande}>
           <span id={titreId}>Combat du jour</span>
@@ -157,8 +159,7 @@ export default function CombatDuJour({ duel, basDePage = false }: { duel: EtatDu
           </Link>
         </div>
 
-        {/* Bande pleine largeur : lignes doublées, sinon la boucle laisse un trou sur un grand écran. */}
-        <Bandeau lignes={basDePage ? [...lignes, ...lignes] : lignes} className={styles.bandeau} />
+        <Bandeau lignes={lignesBandeau(a.nom, b.nom)} className={styles.bandeau} />
       </section>
     </div>
   );

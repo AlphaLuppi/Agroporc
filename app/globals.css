@@ -212,7 +212,6 @@ html[data-theme="terrasse"] {
 
 /* ── Body ──────────────────────────────────────── */
 body {
-  overflow-x: clip; /* bande « Combat du jour » en 100vw : pas de défilement horizontal dû à la barre de défilement */
   font-family: var(--font-body);
   background: var(--bg);
   color: var(--text);
