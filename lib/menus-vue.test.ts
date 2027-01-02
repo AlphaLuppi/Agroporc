@@ -11,6 +11,8 @@ import {
   macrosTuile,
   indexOrpheline,
   NOM_LONG,
+  jourParDefaut,
+  WEEK_END,
 } from "./menus-vue";
 
 const plat = (restaurant: string, extra: Partial<Plat> = {}): Plat => ({
@@ -135,5 +137,19 @@ describe("indexOrpheline", () => {
     expect(indexOrpheline(t("Hachis", "Curry", long, "Lasagnes"))).toBe(3);
     expect(indexOrpheline(t("Hachis", long))).toBe(0);
     expect(indexOrpheline(t(long))).toBe(-1);
+  });
+});
+
+describe("jourParDefaut", () => {
+  const semaine = ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01"];
+  it("ouvre sur aujourd'hui en semaine", () => {
+    expect(jourParDefaut(semaine, "2026-12-30", true)).toBe(2);
+  });
+  it("n'annonce pas le lundi le samedi et le dimanche", () => {
+    expect(jourParDefaut(semaine, "2027-01-02", true)).toBe(WEEK_END);
+    expect(jourParDefaut(semaine, "2027-01-03", true)).toBe(WEEK_END);
+  });
+  it("ouvre une autre semaine sur son lundi", () => {
+    expect(jourParDefaut(semaine, "2027-01-06", false)).toBe(0);
   });
 });

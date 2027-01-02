@@ -199,6 +199,32 @@
   .pied .cta { margin-left: auto; }
 }
 
+/*
+ * Bas de page (accueil) : bande d'un bord à l'autre de l'écran, collée au pied du site (les marges
+ * négatives annulent le padding bas de .pdj-page et le mt-8 de .pdj-page-pied, cf. app/layout.tsx).
+ * Le ring reste aligné sur la colonne du contenu (812 px) ; seuls le fond et le bandeau débordent.
+ */
+.cadre[data-bas] { margin: 36px calc(50% - 50vw) -52px; }
+.cadre[data-bas] .banniere {
+  --marge: max(12px, calc(50cqi - 406px));
+  margin-top: 0; padding: 30px var(--marge) 0; gap: 14px;
+  border-width: 2px 0 0; border-radius: 0;
+}
+.cadre[data-bas] .banniere[data-statut="a-voter"] { box-shadow: 0 -10px 32px var(--accent-glow); }
+.cadre[data-bas] .bandeau { margin: 0 calc(-1 * var(--marge)); border-radius: 0; }
+.cadre[data-bas] .bandeau > * { animation-duration: 52s; } /* lignes doublées : même vitesse */
+.cadre[data-bas] .coin { min-height: 150px; }
+.cadre[data-bas] .cta { min-height: 46px; }
+@media (min-width: 640px) {
+  .cadre[data-bas] { margin-top: 48px; margin-bottom: -72px; }
+  .cadre[data-bas] .banniere { padding-top: 38px; }
+  .cadre[data-bas] .coin { min-height: 190px; }
+  .cadre[data-bas] .nom { font-size: 1.35rem; }
+}
+
+/* Pas encore à l'écran : aucune animation ; l'entrée se joue quand on arrive dessus. */
+.cadre[data-attend] .banniere, .cadre[data-attend] .banniere *, .cadre[data-attend] .banniere *::after { animation: none; }
+
 @keyframes monter { from { opacity: 0; translate: 0 10px; } }
 @keyframes bandeTombe { from { opacity: 0; translate: -50% -160%; rotate: -12deg; } }
 @keyframes coinGauche { from { opacity: 0; translate: -48px 0; } }

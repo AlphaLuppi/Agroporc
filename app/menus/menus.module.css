@@ -52,12 +52,13 @@
 .titre h1.titreResto { display: flex; align-items: center; gap: 10px; }
 .apercu { font-family: var(--font-body); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--border-accent); border-radius: 6px; padding: 2px 6px; margin-left: 8px; vertical-align: 4px; }
 .semaineNav { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-secondary); }
-.semaineNav a {
+.semaineNav a, .semaineNav button {
   width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--radius-sm);
   border: 1px solid var(--border-control); background: var(--surface); color: var(--text-secondary); text-decoration: none;
 }
-.semaineNav a:hover { color: var(--text); border-color: var(--border-accent); }
-.semaineNav a.auj { width: auto; padding: 0 10px; color: var(--accent); font-weight: 600; }
+.semaineNav button { font: inherit; cursor: pointer; }
+.semaineNav a:hover, .semaineNav button:hover { color: var(--text); border-color: var(--border-accent); }
+.semaineNav a.auj, .semaineNav button.auj { width: auto; padding: 0 10px; color: var(--accent); font-weight: 600; }
 .semaineNav svg { width: 15px; height: 15px; }
 
 /* Grille 1fr 1fr : deux boutons de même largeur, la pastille glisse sans mesure JS. */
@@ -83,6 +84,8 @@ html[data-theme="terrasse"] .mode[data-mode="goulaf"]::before { background: colo
 
 .jours { position: relative; isolation: isolate; display: flex; gap: 3px; padding: 3px; background: var(--surface); border: 1px solid var(--border-control); border-radius: var(--radius); flex: 1; min-width: 0; }
 .jours::before { border-radius: calc(var(--radius) - 5px); }
+/* Week-end : aucun des cinq jours n'est choisi. */
+.jours[data-aucun]::before { opacity: 0; }
 .jours button {
   flex: 1; min-width: 0; border: 0; background: none; border-radius: calc(var(--radius) - 5px); padding: 4px 0 5px;
   display: flex; flex-direction: column; align-items: center; gap: 1px; color: var(--text-muted); font: inherit; cursor: pointer;
@@ -229,6 +232,12 @@ html:not([data-theme="tigre"]) .pucesTitre { padding-left: 0; }
 }
 .puces button:hover { border-color: var(--border-accent); background: var(--surface-hover); color: var(--text); }
 .message { padding: 28px 20px; text-align: center; border-radius: var(--radius); border: 1px solid var(--bad-border); background: var(--bad-soft); color: var(--bad); }
+/* Week-end : information, pas une erreur. */
+.repos {
+  display: flex; flex-direction: column; gap: 6px; padding: 28px 20px; text-align: center; text-wrap: balance;
+  border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary); font-size: 0.9rem;
+}
+.repos b { font-family: var(--font-heading); font-size: 1.1rem; color: var(--text); }
 
 /* ── Image IA d'un plat (POC) : cadre à ratio fixe, fond d'assiette tant que l'image n'est pas là ── */
 .photo {
@@ -421,7 +430,7 @@ html:not([data-theme="tigre"]) .pucesTitre { padding-left: 0; }
 /* ── Focus clavier : toujours visible, indépendant des pastilles. ── */
 .vues button:focus-visible, .jours button:focus-visible, .mode button:focus-visible, .tuile:focus-visible, .hero:focus-visible,
 .puces button:focus-visible, .plat > button:focus-visible, .bouton:focus-visible, .restos button:focus-visible, .fermer:focus-visible,
-.tete:focus-visible, .case:focus-visible, .semaineNav a:focus-visible, .th:focus-visible, .cellule button:focus-visible {
+.tete:focus-visible, .case:focus-visible, .semaineNav a:focus-visible, .semaineNav button:focus-visible, .th:focus-visible, .cellule button:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 2px;
 }
 .ligne:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

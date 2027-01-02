@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import type { AvatarIa } from "@/lib/characters";
 import type { PdjEntry } from "@/lib/db";
 import { formatDateShort, formatDayShort } from "@/lib/format";
-import { meilleureNoteDuJour } from "@/lib/menus-vue";
+import { meilleureNoteDuJour, WEEK_END } from "@/lib/menus-vue";
 import type { ImagesPlats } from "@/lib/plat-image";
 import type { EtatDuel } from "@/lib/dilemme-serveur";
 import { decalageEntree, directionJour } from "@/lib/motion-menus";
@@ -36,6 +36,7 @@ interface Props {
   /** Slugs des restos dont la carte permanente est en base. */
   cartes: string[];
   today: string;
+  /** Index du jour ouvert à l'arrivée, ou `WEEK_END` : samedi / dimanche, aucun jour ouvré choisi. */
   defaultIdx: number;
   weekLabel: string;
   prevHref: string;
@@ -128,7 +129,10 @@ export default function MenusClient({ semaine, cartes, today, defaultIdx, weekLa
     b?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: reduit() ? "auto" : "smooth" });
   }, [slug]);
 
-  const pdj = semaine[jourIdx];
+  // Week-end : la vue Jour s'ouvre sur la vraie date du jour, sans plat ; les cinq jours restent consultables.
+  const weekEnd = jourIdx === WEEK_END;
+  const pdj = weekEnd ? undefined : semaine[jourIdx];
+  const date = pdj?.date ?? today;
   const vues = VUES.filter((v) => v.id !== "carte" || restosCarte.length > 0);
   const vueIdx = Math.max(0, vues.findIndex((v) => v.id === vue));
   const entree = decalageEntree(jour.dir);
@@ -139,11 +143,15 @@ export default function MenusClient({ semaine, cartes, today, defaultIdx, weekLa
       <Link href={prevHref} onClick={allerSemaine} aria-label="Semaine précédente"><Chevron sens="g" /></Link>
       {vue === "jour" && <span className={styles.semaineLabel}>{weekLabel}</span>}
       {!isCurrentWeek && <Link href="/" onClick={allerSemaine} className={styles.auj}>Aujourd&apos;hui</Link>}
+      {isCurrentWeek && vue === "jour" && defaultIdx === WEEK_END && !weekEnd && (
+        <button type="button" className={styles.auj} onClick={() => setJourIdx(WEEK_END)}>Aujourd&apos;hui</button>
+      )}
       <Link href={nextHref} onClick={allerSemaine} aria-label="Semaine suivante"><Chevron sens="d" /></Link>
     </nav>
   );
 
   return (
+    <>
     <div className={styles.root} aria-busy={chargeSemaine || undefined}>
       <div
         className={styles.vues}
@@ -159,13 +167,13 @@ export default function MenusClient({ semaine, cartes, today, defaultIdx, weekLa
         ))}
       </div>
 
-      {vue === "jour" && pdj && (
+      {vue === "jour" && (
         <>
           <div key="vue-jour" className={styles.vueEntre}>
             <div className={styles.titre}>
-              <h1 key={pdj.date} className={styles.fondu}>
-                {formatDateShort(pdj.date)}
-                {pdj.date > today && <span className={styles.apercu}>Aperçu</span>}
+              <h1 key={date} className={styles.fondu}>
+                {formatDateShort(date)}
+                {date > today && <span className={styles.apercu}>Aperçu</span>}
               </h1>
               {semaineNav}
             </div>
@@ -178,7 +186,8 @@ export default function MenusClient({ semaine, cartes, today, defaultIdx, weekLa
               role="group"
               aria-label="Jour"
               data-pret={attrPret}
-              style={{ "--idx": jourIdx, "--n": semaine.length } as CSSProperties}
+              data-aucun={weekEnd ? "" : undefined}
+              style={{ "--idx": Math.max(0, jourIdx), "--n": semaine.length } as CSSProperties}
             >
               {semaine.map((p, i) => {
                 const meilleure = meilleureNoteDuJour(p, mode);
@@ -207,11 +216,20 @@ export default function MenusClient({ semaine, cartes, today, defaultIdx, weekLa
           </div>
           <div className={styles.jourCadre}>
             <div
-              key={pdj.date}
+              key={date}
               className={styles.jourEntre}
               style={{ "--dx": `${entree.dx}px`, "--dy": `${entree.dy}px` } as CSSProperties}
             >
-              {chargeSemaine ? <GrilleSquelette /> : <JourVue pdj={pdj} mode={mode} images={images} onOpen={setSelection} />}
+              {chargeSemaine ? (
+                <GrilleSquelette />
+              ) : pdj ? (
+                <JourVue pdj={pdj} mode={mode} images={images} onOpen={setSelection} />
+              ) : (
+                <div className={styles.repos}>
+                  <b>C&apos;est le week-end, pas de plat du jour.</b>
+                  <span>Les prochains menus arrivent la semaine prochaine. Ceux de cette semaine restent consultables : choisis un jour.</span>
+                </div>
+              )}
             </div>
           </div>
         </>
@@ -230,7 +248,7 @@ export default function MenusClient({ semaine, cartes, today, defaultIdx, weekLa
             semaine={semaine}
             mode={mode}
             today={today}
-            jourIdx={jourIdx}
+            jourIdx={Math.max(0, jourIdx)}
             setJourIdx={setJourIdx}
             voirJour={(i) => {
               setJour({ idx: i, dir: 0 });
@@ -271,9 +289,6 @@ export default function MenusClient({ semaine, cartes, today, defaultIdx, weekLa
         </div>
       )}
 
-      {/* Le vote (« Combat du jour ») est placé sous le contenu : la liste des plats d'abord, le duel ensuite. */}
-      {duel && <CombatDuJour duel={duel} />}
-
       {selection && (
         <DetailPanneau
           key={`${selection.kind}|${selection.date}|${selection.kind === "plat" ? `${selection.platIndex}|${selection.variante}` : selection.nom}`}
@@ -290,5 +305,8 @@ export default function MenusClient({ semaine, cartes, today, defaultIdx, weekLa
         />
       )}
     </div>
+    {/* Hors de .root : la barre des jours, collée en bas sur mobile, s'arrête avec les plats, et le duel ferme la page. */}
+    {duel && <CombatDuJour duel={duel} basDePage />}
+    </>
   );
 }
